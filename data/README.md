@@ -1,15 +1,15 @@
 # Campus data
 
-- `raw/`: original OpenStreetMap exports and field survey observations.
-- `processed/`: validated graph and building facility frames used by the app.
-- `samples/`: clearly labelled synthetic examples for development and demos.
-- `schemas/`: agreed formats, units, required attributes and validation rules.
+- `raw/`: original OSM exports and survey records.
+- `processed/`: validated nodes, walkways and building facility frames.
+- `sample/`: synthetic development graphs.
 
-Plan walkway attributes for distance, stairs, ramps, slope, width, surface,
-cover and obstacles. Building frames should include lift availability, ramp
-locations and lift operating hours. Preserve source, observation time and
-verification status so the app can identify old or unverified information.
-Do not invent campus measurements or treat missing values as accessible.
+Current GeoJSON collections and JSON arrays are empty placeholders. CSV files
+contain a placeholder comment, not records; replace them with agreed headers
+before importing. No survey observations or actual campus geometry are present.
+The sample graph is also empty and does not establish a final data schema.
 
-Document source attribution and licensing with each imported dataset. Keep
-personal report details and identifiable survey responses out of versioned data.
+Preserve source, observation date and verification status. Keep unknown values
+distinct from verified absence of a barrier. Document fields and units in
+[the data dictionary](../docs/data_dictionary.md). Do not commit personal report
+information or identifiable usability responses.

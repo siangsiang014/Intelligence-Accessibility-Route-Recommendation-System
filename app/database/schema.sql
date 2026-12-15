@@ -1,0 +1,1 @@
+-- SQLite schema placeholder. Tables and migrations are not defined yet.

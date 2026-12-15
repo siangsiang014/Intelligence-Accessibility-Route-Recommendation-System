@@ -63,7 +63,6 @@ db.sqlite3
 db.sqlite3-journal
 
 # Flask stuff:
-instance/
 .webassets-cache
 
 # Scrapy stuff:
@@ -218,3 +217,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Keep local runtime storage out of Git, retaining its directory placeholder.
+/instance/*
+!/instance/.gitkeep

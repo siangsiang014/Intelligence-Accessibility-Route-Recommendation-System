@@ -1,98 +1,99 @@
 # Intelligent Accessibility Route Recommendation System
 
-SCSE3103 Cognitive Computing project: a web prototype that recommends campus
-walking routes suited to different mobility needs.
-
-The initial zone covers N28A, N28, N24, Othman Restaurant and UTM Digital.
-Supported profiles are wheelchair users, crutch or elderly users, stroller
-users and regular pedestrians. Context includes a manual rain toggle and lift
-operating hours.
+SCSE3103 Cognitive Computing project for accessible campus route recommendations.
+The application follows the proposed Flask `app/` structure.
 
 ## Project structure
 
 ```text
 .
-|-- config/                     # Mobility profiles, hard rules and fuzzy settings
+|-- .github/
+|   |-- workflows/tests.yml
+|   |-- ISSUE_TEMPLATE/
+|   |   |-- bug_report.md
+|   |   `-- feature_request.md
+|   `-- pull_request_template.md
+|-- app/
+|   |-- __init__.py
+|   |-- config.py
+|   |-- api/                    # Flask endpoints and admin authentication
+|   |-- cognitive/              # Graph, frames, profiles, rules, fuzzy logic and routing
+|   |-- database/               # SQLite connection.py, schema.sql and repository.py
+|   |-- services/               # Location/report services and validation
+|   |-- templates/              # base, index, report, admin_login and admin HTML
+|   `-- static/
+|       |-- css/                # style.css and responsive.css
+|       |-- js/                 # app, api, map, routing, geolocation, reports and pwa
+|       |-- icons/              # PWA icons to be designed during frontend work
+|       |-- manifest.json
+|       `-- service-worker.js
 |-- data/
-|   |-- raw/                    # Original OSM exports and field survey records
-|   |-- processed/              # Validated walkway graph and building frames
-|   |-- samples/                # Small synthetic datasets for development
-|   `-- schemas/                # Data contracts and attribute definitions
-|-- doc/
-|   |-- proposal/               # Proposal documentation
-|   |-- design/                 # Architecture, data flow and interface design
-|   |-- evaluation/             # Evaluation method and usability materials
-|   |-- report/                 # Final report materials
-|   `-- presentation/           # Demonstration and presentation materials
+|   |-- raw/
+|   |-- processed/
+|   |-- sample/
+|   |-- README.md
+|   `-- LICENSE.md
+|-- scripts/                    # Import, preprocess, validate and initialize database
+|-- tests/                      # pytest test modules and conftest.py
 |-- evaluation/
-|   |-- queries/                # Benchmark route queries
-|   `-- results/               # Exported metrics and evaluation evidence
-|-- scripts/                    # Data preparation and evaluation entry points
-|-- src/
-|   `-- iars/
-|       |-- knowledge/          # Campus graph, building frames and validation
-|       |-- reasoning/          # Hard accessibility constraints
-|       |-- fuzzy/              # Mamdani membership functions and inference
-|       |-- routing/            # A* recommendation and distance-only Dijkstra
-|       |-- services/           # Recommendation orchestration and explanations
-|       |-- reports/            # Path reports and administrator verification
-|       |-- storage/            # Data loading and persistence
-|       `-- web/
-|           |-- templates/      # Web page templates, if needed by chosen framework
-|           `-- static/
-|               |-- css/
-|               |-- js/         # Map and interface interactions
-|               `-- images/
-|-- tests/
-|   |-- unit/                   # Individual algorithm and rule checks
-|   |-- integration/            # Recommendation and report workflow checks
-|   `-- fixtures/               # Small deterministic test datasets
+|   |-- test_cases.csv
+|   |-- weighted_baseline.py
+|   |-- benchmark.py
+|   |-- metrics.py
+|   |-- results/
+|   `-- usability/
+|-- docs/                       # Architecture, requirements, API and project documentation
+|-- instance/                   # Ignored local SQLite/runtime data; .gitkeep retained
+|-- .env.example
 |-- .gitignore
+|-- requirements.txt
 |-- README.md
+|-- run.py
 `-- SCSE3103 COGNITIVE COMPUTING PROPOSAL.pdf
 ```
 
-This is a directory scaffold only. Application code, dependencies, configuration
-values and run commands will be added when the implementation stack is chosen.
-The Python source layout follows the repository's existing Python ignore file;
-the web framework, mapping library and persistence format remain undecided.
-Empty directories contain `.gitkeep` so they can be included in Git.
+## Status
 
-## Planned recommendation flow
+Structure only. Python modules, templates, stylesheets and scripts are labelled
+placeholders. No Flask factory, API, database tables, algorithms, UI or tests
+are implemented. `run.py` does not start a server yet. CI checks Python syntax
+only until executable tests are introduced.
 
-1. Load the campus graph, building facilities and data verification metadata.
-2. Apply hard constraints for the selected mobility profile and lift availability.
-3. Use Mamdani fuzzy inference to assign each usable walkway a difficulty factor
-   of at least 1, then multiply its distance by that factor.
-4. Find the lowest-cost route with A*; use distance-only Dijkstra for evaluation.
-5. Explain the recommendation and warn about old or unverified walkway data.
+Data files contain empty collections or placeholder comments; they are not
+survey results. The manifest is an empty placeholder and the service worker
+has no functionality. Actual `icon-192.png` and `icon-512.png` assets will be
+added during frontend work; the icons folder currently contains `.gitkeep`.
+Dependencies are proposed and unpinned pending shared environment validation.
 
-User reports must be verified by an administrator before changing the map.
+## Stack and ownership
 
-## Evaluation targets from the proposal
+| Member | Responsibility | Main paths |
+| --- | --- | --- |
+| 1 | Cognitive computing | `app/cognitive/` |
+| 2 | Flask backend and SQLite | `app/api/`, `app/database/`, `app/services/` |
+| 3 (Danial) | Frontend, map, foreground location and PWA | `app/templates/`, `app/static/` |
+| 4 | Data and evaluation | `data/`, `scripts/`, `evaluation/` |
 
-- Record stairs, ramps, slope, width and cover for every walkway in the zone.
-- Return no stairs on wheelchair routes.
-- Return a route in less than 2 seconds per request.
-- Reduce barriers against the distance-only baseline in at least 80% of queries.
-- Keep extra distance within 50% of the shortest route.
-- Explain every returned route and achieve a SUS score of at least 68.
-- Evaluate at least 30 queries covering all four profiles and both weather states.
+Stack: Python, Flask, NetworkX, scikit-fuzzy, SQLite, GeoJSON, HTML, CSS,
+JavaScript, Leaflet, PWA and browser Geolocation API. All members contribute
+documentation and testing. Coordinate shared application setup with Member 2.
 
-These are targets to measure, not results already achieved. Record cases where
-constraints leave no usable route or where the distance target cannot be met.
+## Scope and integration
 
-## Scope
+The selected zone includes N28A, N28, N24, Othman Restaurant and UTM Digital.
+The system supports four mobility profiles, manual rain selection and recorded
+lift hours. It will combine hard constraints, fuzzy walkway difficulty and A*
+with explanations and uncertainty warnings. Reports require administrator
+verification before map changes.
 
-The prototype excludes indoor navigation, live GPS tracking, turn-by-turn
-directions, vehicle and bus routes, live weather and crowd feeds, and support
-requiring audio guidance for visual impairments.
+The revised scope includes PWA installation and optional foreground location
+updates, with manual selection and tracking start/stop controls. Background
+tracking, automatic rerouting, turn-by-turn directions and indoor navigation
+remain excluded. PWA installation does not imply offline maps or routing.
+The supplied PDF predates these scope additions.
 
-## Development
-
-Start with data schemas and a small synthetic graph, then implement constraints,
-fuzzy scoring and routing before connecting the web interface. Keep campus
-survey observations distinct from synthetic development data.
-
-See [source responsibilities](src/README.md), [data guidance](data/README.md),
-[test scope](tests/README.md) and [evaluation guidance](evaluation/README.md).
+Frontend can start with labelled mock responses while backend and algorithms
+are developed. Agree on [API contracts](docs/api_specification.md) first.
+See [architecture and responsibilities](docs/architecture.md),
+[requirements and evaluation targets](docs/requirements.md),
+[data guidance](data/README.md) and [user guide status](docs/user_guide.md).

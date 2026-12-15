@@ -1,0 +1,8 @@
+# Proposed dependencies; pin versions after validating the shared environment.
+Flask
+networkx
+scikit-fuzzy
+numpy
+scipy
+pytest
+python-dotenv
