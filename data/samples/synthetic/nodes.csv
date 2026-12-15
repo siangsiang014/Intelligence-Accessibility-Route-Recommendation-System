@@ -1,0 +1,13 @@
+node_id,name,node_type,building_id,lat,lon,source,osm_ref,observed_date,verification_status,notes
+J01,Junction 1,junction,,1.5600000,103.6380000,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+J02,Junction 2,junction,,1.5600000,103.6388088,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+J03,Junction 3,junction,,1.5600000,103.6396176,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+J04,Junction 4,junction,,1.5607186,103.6388088,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+J05,Junction 5,junction,,1.5607186,103.6380000,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+N28A_E1,N28A main entrance,entrance,N28A,1.5608983,103.6377304,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+N28_E1,N28 entrance,entrance,N28,1.5596407,103.6380000,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+N24_E1,N24 entrance 1,entrance,N24,1.5597305,103.6397973,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+N24_E2,N24 entrance 2,entrance,N24,1.5603593,103.6397973,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+OSMAN_E1,Osman entrance,entrance,OSMAN,1.5609881,103.6388088,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+UTMD_E1,UTM Digital entrance,entrance,UTMD,1.5595508,103.6388088,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+ANNEX_E1,Annex entrance,entrance,ANNEX,1.5610780,103.6393480,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate

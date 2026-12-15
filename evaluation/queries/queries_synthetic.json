@@ -1,0 +1,352 @@
+{
+  "meta": {
+    "data_dir": "..\\data\\samples\\synthetic",
+    "seed": 2026,
+    "synthetic": true,
+    "standard_queries": 32,
+    "edge_queries": 2,
+    "selection": "random pairs of entrances from different buildings; not filtered by route outcome"
+  },
+  "queries": [
+    {
+      "query_id": "Q01",
+      "category": "standard",
+      "profile": "wheelchair",
+      "weather": "dry",
+      "origin": "N24_E1",
+      "destination": "N28A_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q02",
+      "category": "standard",
+      "profile": "wheelchair",
+      "weather": "rain",
+      "origin": "N28A_E1",
+      "destination": "OSMAN_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q03",
+      "category": "standard",
+      "profile": "crutch_elderly",
+      "weather": "dry",
+      "origin": "OSMAN_E1",
+      "destination": "N28_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q04",
+      "category": "standard",
+      "profile": "crutch_elderly",
+      "weather": "rain",
+      "origin": "UTMD_E1",
+      "destination": "N28A_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q05",
+      "category": "standard",
+      "profile": "stroller",
+      "weather": "dry",
+      "origin": "N24_E1",
+      "destination": "ANNEX_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q06",
+      "category": "standard",
+      "profile": "stroller",
+      "weather": "rain",
+      "origin": "N24_E2",
+      "destination": "OSMAN_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q07",
+      "category": "standard",
+      "profile": "regular",
+      "weather": "dry",
+      "origin": "N28_E1",
+      "destination": "OSMAN_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q08",
+      "category": "standard",
+      "profile": "regular",
+      "weather": "rain",
+      "origin": "OSMAN_E1",
+      "destination": "N28A_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q09",
+      "category": "standard",
+      "profile": "wheelchair",
+      "weather": "dry",
+      "origin": "OSMAN_E1",
+      "destination": "ANNEX_E1",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q10",
+      "category": "standard",
+      "profile": "wheelchair",
+      "weather": "rain",
+      "origin": "UTMD_E1",
+      "destination": "OSMAN_E1",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q11",
+      "category": "standard",
+      "profile": "crutch_elderly",
+      "weather": "dry",
+      "origin": "ANNEX_E1",
+      "destination": "N24_E1",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q12",
+      "category": "standard",
+      "profile": "crutch_elderly",
+      "weather": "rain",
+      "origin": "N28A_E1",
+      "destination": "N28_E1",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q13",
+      "category": "standard",
+      "profile": "stroller",
+      "weather": "dry",
+      "origin": "ANNEX_E1",
+      "destination": "N28A_E1",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q14",
+      "category": "standard",
+      "profile": "stroller",
+      "weather": "rain",
+      "origin": "ANNEX_E1",
+      "destination": "N28_E1",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q15",
+      "category": "standard",
+      "profile": "regular",
+      "weather": "dry",
+      "origin": "N24_E1",
+      "destination": "OSMAN_E1",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q16",
+      "category": "standard",
+      "profile": "regular",
+      "weather": "rain",
+      "origin": "OSMAN_E1",
+      "destination": "UTMD_E1",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q17",
+      "category": "standard",
+      "profile": "wheelchair",
+      "weather": "dry",
+      "origin": "UTMD_E1",
+      "destination": "ANNEX_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q18",
+      "category": "standard",
+      "profile": "wheelchair",
+      "weather": "rain",
+      "origin": "OSMAN_E1",
+      "destination": "N24_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q19",
+      "category": "standard",
+      "profile": "crutch_elderly",
+      "weather": "dry",
+      "origin": "N28A_E1",
+      "destination": "UTMD_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q20",
+      "category": "standard",
+      "profile": "crutch_elderly",
+      "weather": "rain",
+      "origin": "N24_E2",
+      "destination": "UTMD_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q21",
+      "category": "standard",
+      "profile": "stroller",
+      "weather": "dry",
+      "origin": "N24_E1",
+      "destination": "UTMD_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q22",
+      "category": "standard",
+      "profile": "stroller",
+      "weather": "rain",
+      "origin": "UTMD_E1",
+      "destination": "N24_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q23",
+      "category": "standard",
+      "profile": "regular",
+      "weather": "dry",
+      "origin": "N24_E2",
+      "destination": "N28A_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q24",
+      "category": "standard",
+      "profile": "regular",
+      "weather": "rain",
+      "origin": "N24_E1",
+      "destination": "N28_E1",
+      "time": "10:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q25",
+      "category": "standard",
+      "profile": "wheelchair",
+      "weather": "dry",
+      "origin": "N24_E2",
+      "destination": "ANNEX_E1",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q26",
+      "category": "standard",
+      "profile": "wheelchair",
+      "weather": "rain",
+      "origin": "N28_E1",
+      "destination": "N24_E1",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q27",
+      "category": "standard",
+      "profile": "crutch_elderly",
+      "weather": "dry",
+      "origin": "ANNEX_E1",
+      "destination": "UTMD_E1",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q28",
+      "category": "standard",
+      "profile": "crutch_elderly",
+      "weather": "rain",
+      "origin": "N28A_E1",
+      "destination": "N24_E1",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q29",
+      "category": "standard",
+      "profile": "stroller",
+      "weather": "dry",
+      "origin": "N28A_E1",
+      "destination": "N24_E2",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q30",
+      "category": "standard",
+      "profile": "stroller",
+      "weather": "rain",
+      "origin": "N28A_E1",
+      "destination": "ANNEX_E1",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q31",
+      "category": "standard",
+      "profile": "regular",
+      "weather": "dry",
+      "origin": "ANNEX_E1",
+      "destination": "N24_E2",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q32",
+      "category": "standard",
+      "profile": "regular",
+      "weather": "rain",
+      "origin": "N24_E2",
+      "destination": "N28_E1",
+      "time": "20:00",
+      "note": ""
+    },
+    {
+      "query_id": "Q33",
+      "category": "edge",
+      "profile": "regular",
+      "weather": "dry",
+      "origin": "ANNEX_E1",
+      "destination": "ANNEX_E1",
+      "time": "10:00",
+      "note": "identical endpoints (zero distance)"
+    },
+    {
+      "query_id": "Q34",
+      "category": "edge",
+      "profile": "wheelchair",
+      "weather": "dry",
+      "origin": "ANNEX_E1",
+      "destination": "N24_E1",
+      "time": "10:00",
+      "note": "reachable only through a hard-barrier edge; expect 'no route'"
+    }
+  ]
+}

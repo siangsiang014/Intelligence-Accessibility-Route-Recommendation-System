@@ -1,0 +1,46 @@
+{
+  "status": "PROPOSED - not yet agreed by the team. Member 1 owns the routing/fuzzy thresholds; align these numbers with config/ before running the final benchmark.",
+  "version": "0.1.0",
+  "notes": [
+    "A barrier is counted once per walkway segment (edge) traversed, per barrier type that applies to that edge for the user's profile.",
+    "Unknown attribute values are NOT barriers and NOT treated as accessible: they are reported separately as unknown_attribute_edges.",
+    "slope_deg is the absolute steepest sustained slope. 4.8 degrees is about 1:12 (8.3%), the ramp limit commonly cited in accessibility guidance (e.g. ADA 2010); confirm the local standard (Malaysia MS 1184) before the final report.",
+    "min_width_m 0.9 follows the common 36 inch (0.915 m) clear-width guidance for wheelchair passage; crutch and stroller values are placeholders to be justified from the field survey.",
+    "uncovered_in_rain counts an edge with covered=no only when the query weather is rain. covered=partial is not counted.",
+    "hard_barriers are the types the recommender must never return for that profile (proposal success criterion: no stairs for wheelchair users)."
+  ],
+  "barrier_types": {
+    "stairs": "edge.stairs == yes",
+    "steep_slope": "edge.slope_deg > max_slope_deg",
+    "narrow": "edge.width_m < min_width_m",
+    "rough_surface": "edge.surface in rough_surfaces",
+    "obstacle": "edge.obstacles is not blank and not 'none'",
+    "uncovered_in_rain": "weather == rain and edge.covered == no"
+  },
+  "profiles": {
+    "wheelchair": {
+      "stairs": true, "max_slope_deg": 4.8, "min_width_m": 0.9,
+      "rough_surfaces": ["rough_paved", "gravel", "grass", "dirt"],
+      "obstacle": true, "uncovered_in_rain": true,
+      "hard_barriers": ["stairs"]
+    },
+    "crutch_elderly": {
+      "stairs": true, "max_slope_deg": 4.8, "min_width_m": 0.8,
+      "rough_surfaces": ["gravel", "grass", "dirt"],
+      "obstacle": true, "uncovered_in_rain": true,
+      "hard_barriers": []
+    },
+    "stroller": {
+      "stairs": true, "max_slope_deg": 4.8, "min_width_m": 0.7,
+      "rough_surfaces": ["gravel", "grass", "dirt"],
+      "obstacle": true, "uncovered_in_rain": true,
+      "hard_barriers": []
+    },
+    "regular": {
+      "stairs": false, "max_slope_deg": null, "min_width_m": null,
+      "rough_surfaces": [],
+      "obstacle": true, "uncovered_in_rain": true,
+      "hard_barriers": []
+    }
+  }
+}

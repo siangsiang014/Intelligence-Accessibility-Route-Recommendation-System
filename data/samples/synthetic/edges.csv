@@ -1,0 +1,15 @@
+edge_id,from_node,to_node,distance_m,stairs,stair_count,ramp,slope_deg,width_m,surface,covered,obstacles,source,osm_ref,observed_date,verification_status,surveyor,notes
+E01,J01,J02,92,no,,no,0.5,2.5,smooth_paved,yes,none,synthetic,,2026-11-20,verified,SYN,SYNTHETIC; covered main spine
+E02,J02,J03,92,no,,no,3.0,2.0,smooth_paved,no,none,synthetic,,2026-11-20,verified,SYN,SYNTHETIC
+E03,J01,J05,83,no,,no,2.0,2.0,tiles,partial,none,synthetic,,2026-11-20,verified,SYN,SYNTHETIC
+E04,J05,J04,93,no,,no,6.5,2.0,smooth_paved,no,none,synthetic,,2026-11-20,verified,SYN,"SYNTHETIC; steep, no stairs"
+E05,J02,J04,84,yes,14,no,12.0,1.8,smooth_paved,no,none,synthetic,,2026-11-20,verified,SYN,SYNTHETIC; short stairs shortcut
+E06,J05,N28A_E1,38,no,,yes,4.5,1.5,smooth_paved,partial,none,synthetic,,2026-11-20,verified,SYN,SYNTHETIC; ramp to entrance
+E07,J04,OSMAN_E1,31,no,,no,1.0,3.0,tiles,yes,none,synthetic,,2026-11-20,verified,SYN,SYNTHETIC
+E08,J01,N28_E1,42,no,,no,1.0,0.8,rough_paved,no,parked motorcycles,synthetic,,2026-11-20,verified,SYN,SYNTHETIC; narrow
+E09,J02,UTMD_E1,52,no,,no,2.0,2.0,smooth_paved,yes,none,synthetic,,2026-11-20,verified,SYN,SYNTHETIC
+E10,J03,N24_E1,37,yes,3,no,10.0,2.0,smooth_paved,no,none,synthetic,,2026-11-20,verified,SYN,SYNTHETIC; 3 steps
+E11,J03,N24_E1,53,no,,yes,4.0,1.4,smooth_paved,no,none,synthetic,,2026-11-20,verified,SYN,"SYNTHETIC; parallel ramp, longer"
+E12,J03,N24_E2,50,,,,,,gravel,,,synthetic,,2026-11-20,unverified,SYN,SYNTHETIC; survey incomplete on purpose
+E13,N28_E1,UTMD_E1,95,no,,no,2.5,1.6,rough_paved,no,none,synthetic,,2026-03-10,verified,SYN,SYNTHETIC; stale on purpose
+E14,J04,ANNEX_E1,76,yes,8,no,14.0,1.6,smooth_paved,partial,none,synthetic,,2026-11-20,disputed,SYN,SYNTHETIC; only access to annex is stairs

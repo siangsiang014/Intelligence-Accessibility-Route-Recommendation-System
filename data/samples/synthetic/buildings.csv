@@ -1,0 +1,7 @@
+building_id,name,entrance_node_ids,lift_available,lift_open,lift_close,lift_days,ramp_locations,source,observed_date,verification_status,notes
+N28A,N28A (SYNTHETIC),N28A_E1,yes,07:30,18:00,Mon-Fri,N28A_E1 main entrance,synthetic,2026-11-20,verified,SYNTHETIC
+N28,N28 (SYNTHETIC),N28_E1,no,,,,none,synthetic,2026-11-20,verified,SYNTHETIC
+N24,N24 (SYNTHETIC),N24_E1;N24_E2,yes,08:00,22:00,daily,E11 beside N24_E1,synthetic,2026-11-20,verified,SYNTHETIC
+OSMAN,Osman Restaurant (SYNTHETIC),OSMAN_E1,no,,,,none,synthetic,2026-11-20,verified,SYNTHETIC
+UTMD,UTM Digital (SYNTHETIC),UTMD_E1,yes,08:00,17:00,Mon-Fri,none,synthetic,2026-11-20,verified,SYNTHETIC
+ANNEX,Annex (SYNTHETIC),ANNEX_E1,unknown,,,,,synthetic,2026-11-20,unverified,SYNTHETIC
