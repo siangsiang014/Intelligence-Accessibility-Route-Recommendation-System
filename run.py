@@ -1,4 +1,8 @@
-"""Application entry point. Flask bootstrap is not implemented yet.
+"""Local development entry point."""
 
-Scaffold only; implementation pending.
-"""
+from app import create_app
+
+app = create_app()
+
+if __name__ == "__main__":
+    app.run()

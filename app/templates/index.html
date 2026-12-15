@@ -1,1 +1,46 @@
-<!-- index: Jinja template placeholder. Frontend implementation pending. -->
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous">{% endblock %}
+{% block content %}
+<main class="planner-layout" id="main-content">
+  <aside class="planner" aria-labelledby="planner-title">
+    <button class="sheet-toggle" id="sheet-toggle" aria-expanded="true" aria-controls="planner-body"><span class="sheet-handle"></span><span id="sheet-label">Route planner</span>{{ icon('chevron') }}</button>
+    <div class="planner-body" id="planner-body">
+      <div class="planner-heading"><h1 id="planner-title">Your campus.<br>Your way.</h1><p>Find a route that works for you.</p></div>
+      <form id="route-form">
+        <div class="endpoint-fields">
+          <div class="endpoint"><span class="endpoint-dot start-dot"></span><div><label for="start">Starting point</label><select id="start" name="start"></select></div></div>
+          <button class="icon-button swap-button" type="button" id="swap" aria-label="Swap starting point and destination">{{ icon('swap') }}</button>
+          <div class="endpoint"><span class="endpoint-dot end-dot"></span><div><label for="destination">Destination</label><select id="destination" name="destination"></select></div></div>
+        </div>
+        <button class="text-button location-button" id="use-location" type="button">{{ icon('locate') }}<span>Show my location</span></button>
+        <p id="location-status" class="field-note" role="status" hidden></p>
+        <fieldset class="profile-fieldset"><legend>How are you getting around?</legend>
+          <div class="profiles">
+            <label class="profile"><input type="radio" name="profile" value="wheelchair" checked>{{ icon('chair') }}<span>Wheelchair</span></label>
+            <label class="profile"><input type="radio" name="profile" value="crutch">{{ icon('support') }}<span>Crutch / elderly</span></label>
+            <label class="profile"><input type="radio" name="profile" value="stroller">{{ icon('stroller') }}<span>Stroller</span></label>
+            <label class="profile"><input type="radio" name="profile" value="pedestrian">{{ icon('walk') }}<span>Walking</span></label>
+          </div>
+        </fieldset>
+        <div class="weather-control"><div>{{ icon('rain') }}<label for="rain">It's raining<span>Consider covered walkways</span></label></div><input class="switch" id="rain" name="rain" type="checkbox" role="switch"></div>
+        <p class="form-error" id="route-error" role="alert" hidden></p>
+        <button class="primary-button" type="submit" id="find-route"><span>Find a route</span>{{ icon('arrow') }}</button>
+      </form>
+      <section class="route-result" id="route-result" aria-labelledby="result-title" aria-live="polite" hidden></section>
+      <section class="planner-empty" id="planner-empty"><span class="empty-route-icon">{{ icon('route') }}</span><div><h2>A little further. A better fit.</h2><p>Your route can consider steps, slopes and shelter, alongside distance.</p></div></section>
+      <div class="demo-note">{{ icon('info') }}<p><strong>You're exploring a demo.</strong> Locations, paths and route details are illustrative, not verified for navigation.</p></div>
+      <a class="report-link" href="{{ url_for('report') }}">{{ icon('flag') }}Spotted a barrier? Report it{{ icon('arrow') }}</a>
+    </div>
+  </aside>
+  <section class="map-region" aria-label="Interactive campus map">
+    <div id="map" role="region" aria-label="Campus map with illustrative location markers" tabindex="0"></div>
+    <div class="map-title"><span class="campus-dot"></span><div><strong>Faculty of Computing</strong><span>UTM · Johor Bahru</span></div></div>
+    <span class="map-demo-tag">Illustrative routes</span>
+    <div class="map-controls"><button id="zoom-in" class="icon-button" aria-label="Zoom in">{{ icon('plus') }}</button><button id="zoom-out" class="icon-button" aria-label="Zoom out">{{ icon('minus') }}</button><span></span><button id="reset-map" class="icon-button" aria-label="Fit campus locations">{{ icon('layers') }}</button></div>
+    <div id="map-status" class="map-status" role="status" hidden></div>
+    <details class="map-legend" open><summary>Map key {{ icon('chevron') }}</summary><div><span class="legend-line"></span>Selected route</div><div><span class="legend-line covered"></span>Example covered segment</div><div><span class="legend-place"></span>Example campus location</div></details>
+    <div class="map-caption">A more accessible way across campus.</div>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script><script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}

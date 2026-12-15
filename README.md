@@ -54,15 +54,20 @@ The application follows the proposed Flask `app/` structure.
 
 ## Status
 
-Structure only. Python modules, templates, stylesheets and scripts are labelled
-placeholders. No Flask factory, API, database tables, algorithms, UI or tests
-are implemented. `run.py` does not start a server yet. CI checks Python syntax
-only until executable tests are introduced.
+The frontend now has a responsive maroon-and-white planner, Leaflet map,
+mobility profiles, rain selection, illustrative route results, optional foreground
+location tracking and a demo barrier report form. A minimal Flask factory serves
+`/` and `/report`. API, database tables, cognitive algorithms and executable
+pytest tests remain placeholders. CI currently checks Python syntax only.
 
-Data files contain empty collections or placeholder comments; they are not
-survey results. The manifest is an empty placeholder and the service worker
-has no functionality. Actual `icon-192.png` and `icon-512.png` assets will be
-added during frontend work; the icons folder currently contains `.gitkeep`.
+All displayed location coordinates, routes, distances and accessibility details
+are illustrative and must be replaced with surveyed data and backend responses.
+The report form only previews input; it sends and saves nothing. The map uses
+online OpenStreetMap tiles and loads Leaflet 1.9.4 from unpkg.
+
+PWA installation is not implemented yet. The manifest and service worker remain
+placeholders, and real icon assets are pending. Admin templates are also pending.
+Data files contain empty collections or placeholder comments, not survey results.
 Dependencies are proposed and unpinned pending shared environment validation.
 
 ## Stack and ownership
@@ -97,3 +102,18 @@ are developed. Agree on [API contracts](docs/api_specification.md) first.
 See [architecture and responsibilities](docs/architecture.md),
 [requirements and evaluation targets](docs/requirements.md),
 [data guidance](data/README.md) and [user guide status](docs/user_guide.md).
+
+## Local frontend preview
+
+With Flask installed in the local MSYS2 virtual environment, run from the
+repository root:
+
+```powershell
+.\.venv\bin\python.exe -m flask --app run run --debug
+```
+
+Open http://127.0.0.1:5000/ (planner) or /report (report page).
+Try Find a route, the mobility profiles and the rain toggle to explore the
+labelled demo results. Flask serves assets from /static/.
+The preview does not require the database or cognitive engine. Stop it with
+Ctrl+C. Debug mode is for local development only.
