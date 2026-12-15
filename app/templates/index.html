@@ -5,22 +5,24 @@
   <aside class="planner" aria-labelledby="planner-title">
     <button class="sheet-toggle" id="sheet-toggle" aria-expanded="true" aria-controls="planner-body"><span class="sheet-handle"></span><span id="sheet-label">Route planner</span>{{ icon('chevron') }}</button>
     <div class="planner-body" id="planner-body">
-      <div class="planner-heading"><h1 id="planner-title">Your campus.<br>Your way.</h1><p>Find a route that works for you.</p></div>
+      <div class="planner-heading"><h1 id="planner-title">Your campus. <br>Your way.</h1><p>Find a route that works for you.</p></div>
       <form id="route-form">
         <div class="endpoint-fields">
           <div class="endpoint"><span class="endpoint-dot start-dot"></span><div><label for="start">Starting point</label><select id="start" name="start"></select></div></div>
           <button class="icon-button swap-button" type="button" id="swap" aria-label="Swap starting point and destination">{{ icon('swap') }}</button>
-          <div class="endpoint"><span class="endpoint-dot end-dot"></span><div><label for="destination">Destination</label><select id="destination" name="destination"></select></div></div>
+          <div class="endpoint"><span class="endpoint-dot end-dot"></span><div><label for="destination">Destination</label><select id="destination" name="destination" aria-describedby="route-error"></select></div></div>
         </div>
         <button class="text-button location-button" id="use-location" type="button">{{ icon('locate') }}<span>Show my location</span></button>
         <p id="location-status" class="field-note" role="status" hidden></p>
-        <fieldset class="profile-fieldset"><legend>How are you getting around?</legend>
+        <fieldset class="profile-fieldset" aria-describedby="profile-guidance"><legend>How are you getting around?</legend>
+          {# Profile icons live in app/static/img/profile-icons/ (walking.png, crutch-elderly.png, wheelchair.png, stroller.png) -- overwrite a file to swap its icon (keep the extension, or change it in that img src). Sizes are controlled by .profile-icon in style.css, not the img width/height attributes. #}
           <div class="profiles">
-            <label class="profile"><input type="radio" name="profile" value="wheelchair" checked>{{ icon('chair') }}<span>Wheelchair</span></label>
-            <label class="profile"><input type="radio" name="profile" value="crutch">{{ icon('support') }}<span>Crutch / elderly</span></label>
-            <label class="profile"><input type="radio" name="profile" value="stroller">{{ icon('stroller') }}<span>Stroller</span></label>
-            <label class="profile"><input type="radio" name="profile" value="pedestrian">{{ icon('walk') }}<span>Walking</span></label>
+            <label class="profile"><input type="radio" name="profile" value="pedestrian"><img class="profile-icon" src="{{ url_for('static', filename='img/profile-icons/walking.png') }}" alt="" width="24" height="24"><span>Walking</span></label>
+            <label class="profile"><input type="radio" name="profile" value="crutch"><img class="profile-icon" src="{{ url_for('static', filename='img/profile-icons/crutch-elderly.png') }}" alt="" width="24" height="24"><span>Crutch / elderly</span></label>
+            <label class="profile"><input type="radio" name="profile" value="wheelchair" checked><img class="profile-icon" src="{{ url_for('static', filename='img/profile-icons/wheelchair.png') }}" alt="" width="24" height="24"><span>Wheelchair</span></label>
+            <label class="profile"><input type="radio" name="profile" value="stroller"><img class="profile-icon profile-icon-stroller" src="{{ url_for('static', filename='img/profile-icons/stroller.png') }}" alt="" width="24" height="24"><span>Stroller</span></label>
           </div>
+          <p class="profile-guidance" id="profile-guidance">In this demo, the wheelchair example may take a step-free detour, even if longer. Slope, width and surface are not assessed, and no fuzzy inference is running.</p>
         </fieldset>
         <div class="weather-control"><div>{{ icon('rain') }}<label for="rain">It's raining<span>Consider covered walkways</span></label></div><input class="switch" id="rain" name="rain" type="checkbox" role="switch"></div>
         <p class="form-error" id="route-error" role="alert" hidden></p>

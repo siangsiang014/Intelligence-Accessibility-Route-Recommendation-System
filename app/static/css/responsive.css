@@ -16,7 +16,7 @@
     gap:0
   }
   .prototype-tag{
-    font-size:10px
+    font-size:11px
   }
   .planner-layout{
     grid-template-columns:355px minmax(0,1fr)
@@ -64,7 +64,7 @@
     margin-left:auto
   }
   .site-header nav a{
-    font-size:11px
+    font-size:12px
   }
   .header-campus{
     display:none
@@ -85,6 +85,10 @@
     order:1;
     max-height:57%;
     overflow:auto;
+    /* Keep scrolled-to content clear of the sticky sheet toggle (top) and
+       the sticky primary action (bottom) instead of sliding underneath. */
+    scroll-padding-top:58px;
+    scroll-padding-bottom:78px;
     border-right:0;
     border-top:1px solid var(--line);
     border-radius:18px 18px 0 0;
@@ -92,6 +96,24 @@
     box-shadow:0 -5px 22px #27302a0c;
     margin-top:-14px;
     flex-shrink:0
+  }
+  /* F1: when a result is revealed the sheet grows so heading, limitation
+     and actions are visible together, while the map keeps its 280px floor. */
+  .planner.has-result{
+    max-height:min(74%,calc(100dvh - 342px))
+  }
+  /* F2: keeping the primary action pinned to the sheet's own bottom edge
+     (inside the planner, never over the map) keeps it reachable while
+     editing on short phones without page-level sticky UI. */
+  #find-route{
+    position:sticky;
+    bottom:0;
+    z-index:6;
+    box-shadow:0 -4px 14px #27302a14
+  }
+  .planner.has-result #find-route{
+    position:static;
+    box-shadow:none
   }
   .sheet-toggle{
     display:flex;
@@ -106,7 +128,7 @@
     width:100%;
     min-height:51px;
     padding:19px 22px 10px;
-    font-size:12px;
+    font-size:13px;
     font-weight:650;
     color:var(--ink)
   }
@@ -130,33 +152,47 @@
     transform:rotate(180deg)
   }
   .planner-body{
-    padding:19px 22px 24px
+    padding:14px 22px 20px
   }
   .planner-heading{
-    margin-bottom:20px
+    margin-bottom:10px
   }
   .planner-heading h1{
-    font-size:23px;
-    line-height:1.2
+    font-size:21px;
+    line-height:1.25
   }
+  /* The <br> is hidden on mobile, but the heading text keeps the space
+     before it (index.html), so it still reads "Your campus. Your way." */
   .planner-heading h1 br{
     display:none
   }
   .planner-heading p{
-    font-size:12px;
-    margin-top:6px
+    font-size:13px;
+    margin-top:4px
   }
   .endpoint{
-    min-height:67px
+    min-height:60px
   }
   .swap-button{
-    top:46px
+    top:40px
   }
   .profiles{
     grid-template-columns:1fr 1fr
   }
   .profile{
-    font-size:12px
+    font-size:13px;
+    min-height:44px;
+    padding-top:9px;
+    padding-bottom:9px
+  }
+  .profile-fieldset{
+    margin-bottom:14px
+  }
+  .profile-guidance{
+    margin-top:10px
+  }
+  .weather-control{
+    padding-bottom:12px
   }
   .map-title{
     top:16px;
@@ -165,17 +201,17 @@
     gap:9px
   }
   .map-title strong{
-    font-size:12px
+    font-size:13px
   }
   .map-title span:not(.campus-dot){
-    font-size:10px
+    font-size:12px
   }
   .map-demo-tag{
     left:auto;
     right:14px;
     top:80px;
-    font-size:9px;
-    padding:5px 7px
+    font-size:11px;
+    padding:6px 8px
   }
   .map-controls{
     bottom:35px;
@@ -189,32 +225,40 @@
   .map-legend{
     bottom:35px;
     left:15px;
-    padding:8px 12px;
-    min-width:180px
+    padding:10px 12px;
+    min-width:205px
   }
   .map-legend>div{
-    font-size:9px;
+    font-size:12.5px;
     margin-top:7px
   }
   .map-legend summary{
-    font-size:11px
+    font-size:13px
   }
   .map-status{
     top:118px;
     left:15px;
     right:15px;
-    font-size:11px;
+    font-size:13px;
     padding:10px
   }
   .leaflet-control-attribution{
-    font-size:8px!important;
+    font-size:10px!important;
     margin-bottom:15px!important
   }
+  /* Flipped (right-edge) labels wrap on narrow maps instead of running
+     across the floating controls; unflipped labels stay on one line. */
+  .place-marker-content.is-flipped span{
+    white-space:normal;
+    max-width:100px;
+    line-height:1.25;
+    text-align:right
+  }
   .planner-empty{
-    padding:22px 0
+    padding:16px 0
   }
   .location-button{
-    margin-bottom:14px
+    margin-bottom:6px
   }
   .report-page{
     padding-top:22px

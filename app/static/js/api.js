@@ -1,13 +1,17 @@
 // Frontend demo adapter. Replace with agreed API calls when the backend is ready.
 // These coordinates, routes and attributes are illustrative, not survey data.
 export const locations = [
-  { id: 'N28A', name: 'N28A', description: 'Faculty of Computing', position: [1.56455, 103.63765] },
-  { id: 'N28', name: 'N28', description: 'Faculty of Computing', position: [1.56412, 103.63816] },
-  { id: 'N24', name: 'N24', description: 'Campus building', position: [1.56352, 103.63736] },
-  { id: 'OTHMAN', name: 'Othman Restaurant', description: 'Campus dining', position: [1.56332, 103.63808] },
-  { id: 'UTM_DIGITAL', name: 'UTM Digital', description: 'Campus destination', position: [1.56242, 103.63845] },
+  { id: 'N28A', name: 'N28A', description: 'Faculty of Computing', position: [1.564711, 103.637523] },
+  { id: 'N28', name: 'N28', description: 'Faculty of Computing', position: [1.564035, 103.638059] },
+  { id: 'N24', name: 'N24', description: 'Campus building', position: [1.562968, 103.639172] },
+  { id: 'OSMAN', name: 'Nasi Kandar Osman', description: 'Campus dining', position: [1.562668, 103.639947] },
+  { id: 'UTM_DIGITAL', name: 'UTM Digital', description: 'Campus destination', position: [1.562515, 103.638907] },
 ];
 export const profileNames = { wheelchair: 'wheelchair', crutch: 'crutch / elderly', stroller: 'stroller', pedestrian: 'walking' };
+// Single source for the label shown in selects, map titles and popups, so a
+// bare building code is never the only way a place is named. Descriptions are
+// the existing illustrative ones above; nothing here is surveyed data.
+export function locationLabel(place) { return `${place.name} · ${place.description}`; }
 export async function getDemoRoute({start, destination, profile, raining}) {
   const from = locations.find(place => place.id === start);
   const to = locations.find(place => place.id === destination);
