@@ -30,7 +30,7 @@ def create_app(config_override: type[Any] | dict[str, Any] | None = None) -> Fla
         return render_template("index.html")
 
     @app.get("/report")
-    def report_page():
+    def report():
         return render_template("report.html")
 
     @app.get("/admin/login")
