@@ -1,4 +1,93 @@
-"""SQLite connection lifecycle.
+"""SQLite connection management and schema initialization."""
 
-Scaffold only; implementation pending.
-"""
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+from flask import current_app, g
+from werkzeug.security import generate_password_hash
+
+SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
+
+
+def connect_db(db_path: str | Path) -> sqlite3.Connection:
+    """Open a SQLite connection with Row factory and foreign keys enabled."""
+    path_str = str(db_path)
+    if path_str != ":memory:":
+        Path(path_str).parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path_str)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
+    return conn
+
+
+def get_db() -> sqlite3.Connection:
+    """Return a request-scoped SQLite connection stored on Flask `g`."""
+    if "db" not in g:
+        db_path = current_app.config["DATABASE_PATH"]
+        g.db = connect_db(db_path)
+    return g.db
+
+
+def close_db(_exc: BaseException | None = None) -> None:
+    """Close the request-scoped SQLite connection if opened."""
+    conn = g.pop("db", None)
+    if conn is not None:
+        conn.close()
+
+
+def apply_schema(conn: sqlite3.Connection) -> None:
+    """Execute schema.sql against an open connection."""
+    schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
+    conn.executescript(schema_sql)
+    conn.commit()
+
+
+def ensure_default_admin(
+    conn: sqlite3.Connection,
+    username: str,
+    password: str,
+) -> None:
+    """Create a default administrator account if no admin exists yet."""
+    row = conn.execute("SELECT COUNT(*) AS cnt FROM admins").fetchone()
+    if row["cnt"] == 0 and username and password:
+        password_hash = generate_password_hash(password)
+        conn.execute(
+            "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+            (username, password_hash),
+        )
+        conn.commit()
+
+
+def init_db(
+    db_path: str | Path | None = None,
+    *,
+    admin_username: str | None = None,
+    admin_password: str | None = None,
+) -> None:
+    """Initialize database schema and ensure a default admin exists."""
+    target_path = db_path or current_app.config["DATABASE_PATH"]
+    username = (
+        admin_username
+        if admin_username is not None
+        else current_app.config.get("ADMIN_USERNAME", "admin")
+    )
+    password = (
+        admin_password
+        if admin_password is not None
+        else current_app.config.get("ADMIN_PASSWORD", "admin123")
+    )
+
+    if str(target_path) == ":memory:":
+        conn = get_db()
+        apply_schema(conn)
+        ensure_default_admin(conn, username, password)
+        return
+
+    conn = connect_db(target_path)
+    try:
+        apply_schema(conn)
+        ensure_default_admin(conn, username, password)
+    finally:
+        conn.close()
