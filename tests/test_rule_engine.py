@@ -1,8 +1,8 @@
-"""Unit tests for app/cognitive/rule_engine.py hard rules (Issue #4, part 1).
+"""Unit tests for app/cognitive/rule_engine.py (Design report Table 3.2).
 
-Each test covers one rule with hand-made edge dicts shaped like the rows
-returned by app.database.repository.list_edges (string enums, optional
-slope_deg / width_m).
+Each test covers one hard rule with hand-made edge dicts shaped like the
+rows returned by app.database.repository.list_edges (string enums,
+optional slope_deg / width_m).
 """
 
 from __future__ import annotations
@@ -39,70 +39,10 @@ def _edge(**overrides: object) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Rule 1: blocked walkway (R5)
+# R1 / R3: steps > 0 removes the edge (wheelchair, stroller)
 # ---------------------------------------------------------------------------
 
-def test_blocked_edge_is_excluded_for_all_profiles():
-    edge = _edge(is_blocked=1)
-    for profile in ("wheelchair", "crutch", "stroller", "pedestrian"):
-        assert rule_engine.check_edge(edge, profile, "12:00") == (
-            False,
-            "edge_blocked",
-        )
-
-
-# ---------------------------------------------------------------------------
-# Rule 2: out of service (R6)
-# ---------------------------------------------------------------------------
-
-def test_broken_lift_is_excluded_for_all_profiles():
-    edge = _edge(edge_type="lift", in_service=0)
-    for profile in ("wheelchair", "crutch", "stroller", "pedestrian"):
-        assert rule_engine.check_edge(edge, profile, "12:00") == (
-            False,
-            "facility_out_of_service",
-        )
-
-
-# ---------------------------------------------------------------------------
-# Rule 3: opening hours (R6)
-# ---------------------------------------------------------------------------
-
-def test_edge_closed_outside_opening_hours():
-    edge = _edge(open_hours="07:00-22:00")
-    assert rule_engine.check_edge(edge, "pedestrian", "23:30") == (
-        False,
-        "outside_operating_hours",
-    )
-
-
-def test_edge_open_inside_opening_hours():
-    edge = _edge(open_hours="07:00-22:00")
-    assert rule_engine.check_edge(edge, "pedestrian", "14:00") == (True, None)
-
-
-def test_opening_hours_range_crossing_midnight():
-    # 22:00-06:00 wraps past midnight: open late at night and early morning,
-    # closed in the middle of the day.
-    edge = _edge(open_hours="22:00-06:00")
-    assert rule_engine.check_edge(edge, "pedestrian", "23:30") == (True, None)
-    assert rule_engine.check_edge(edge, "pedestrian", "05:00") == (True, None)
-    assert rule_engine.check_edge(edge, "pedestrian", "14:00") == (
-        False,
-        "outside_operating_hours",
-    )
-
-
-def test_malformed_open_hours_never_blocks():
-    edge = _edge(open_hours="whenever")
-    assert rule_engine.check_edge(edge, "pedestrian", "14:00") == (True, None)
-
-
-# ---------------------------------------------------------------------------
-# Rule 4: stairs (R1/R3)
-# ---------------------------------------------------------------------------
-
-def test_wheelchair_excludes_stairs():
+def test_r1_wheelchair_excludes_steps():
     edge = _edge(stairs="yes", stair_count=12)
     assert rule_engine.check_edge(edge, "wheelchair", "12:00") == (
         False,
@@ -110,7 +50,7 @@ def test_wheelchair_excludes_stairs():
     )
 
 
-def test_stroller_excludes_stairs():
+def test_r3_stroller_excludes_steps():
     edge = _edge(stairs="yes", stair_count=12)
     assert rule_engine.check_edge(edge, "stroller", "12:00") == (
         False,
@@ -118,14 +58,14 @@ def test_stroller_excludes_stairs():
     )
 
 
-def test_pedestrian_and_crutch_allow_stairs():
+def test_crutch_and_pedestrian_have_no_hard_stairs_rule():
     edge = _edge(stairs="yes", stair_count=12)
-    assert rule_engine.check_edge(edge, "pedestrian", "12:00") == (True, None)
     assert rule_engine.check_edge(edge, "crutch", "12:00") == (True, None)
+    assert rule_engine.check_edge(edge, "pedestrian", "12:00") == (True, None)
 
 
 def test_stair_count_without_stairs_flag_still_blocks():
-    # stairs == "unknown" but stair_count > 0 counts as confirmed steps.
+    # stairs == "unknown" but stair_count > 0 counts as steps > 0.
     edge = _edge(stairs="unknown", stair_count=5)
     assert rule_engine.check_edge(edge, "wheelchair", "12:00") == (
         False,
@@ -133,27 +73,22 @@ def test_stair_count_without_stairs_flag_still_blocks():
     )
 
 
-def test_wheelchair_excludes_unknown_stairs():
+def test_unknown_stairs_never_blocks_only_warns():
+    # Unknown stairs must remain usable with a warning for every profile
+    # (missing data never silently trusted, never assumed inaccessible).
     edge = _edge(stairs="unknown", stair_count=None)
-    assert rule_engine.check_edge(edge, "wheelchair", "12:00") == (
-        False,
-        "unknown_stairs_excluded",
-    )
-
-
-def test_stroller_allows_unknown_stairs_with_warning():
-    edge = _edge(stairs="unknown", stair_count=None)
-    assert rule_engine.check_edge(edge, "stroller", "12:00") == (
-        True,
-        "unknown_stairs",
-    )
+    for profile in ("wheelchair", "crutch", "stroller", "pedestrian"):
+        assert rule_engine.check_edge(edge, profile, "12:00") == (
+            True,
+            "unknown_stairs",
+        )
 
 
 # ---------------------------------------------------------------------------
-# Rule 4b: uncut kerb (R2/R4)
+# R2 / R4: uncut kerb removes the edge (wheelchair, stroller)
 # ---------------------------------------------------------------------------
 
-def test_uncut_kerb_excludes_wheelchair_and_stroller():
+def test_r2_r4_uncut_kerb_excludes_wheelchair_and_stroller():
     edge = _edge(kerb="uncut")
     assert rule_engine.check_edge(edge, "wheelchair", "12:00") == (
         False,
@@ -172,49 +107,77 @@ def test_uncut_kerb_allowed_for_crutch_and_pedestrian():
 
 
 # ---------------------------------------------------------------------------
-# Rule 5: slope hard limit
+# R5: blocked walkway (all profiles)
 # ---------------------------------------------------------------------------
 
-def test_wheelchair_excludes_slope_above_10_deg():
-    edge = _edge(slope_deg=12.0)
-    assert rule_engine.check_edge(edge, "wheelchair", "12:00") == (
-        False,
-        "slope_too_steep",
-    )
-
-
-def test_wheelchair_allows_slope_at_10_deg_boundary():
-    edge = _edge(slope_deg=10.0)
-    assert rule_engine.check_edge(edge, "wheelchair", "12:00") == (True, None)
-
-
-def test_unknown_slope_never_blocks():
-    edge = _edge(slope_deg=None)
+def test_r5_blocked_edge_excluded_for_all_profiles():
+    edge = _edge(is_blocked=1)
     for profile in ("wheelchair", "crutch", "stroller", "pedestrian"):
+        assert rule_engine.check_edge(edge, profile, "12:00") == (
+            False,
+            "edge_blocked",
+        )
+
+
+# ---------------------------------------------------------------------------
+# R6: broken lift or outside operating hours (all profiles)
+# ---------------------------------------------------------------------------
+
+def test_r6_broken_lift_excluded_for_all_profiles():
+    edge = _edge(edge_type="lift", in_service=0)
+    for profile in ("wheelchair", "crutch", "stroller", "pedestrian"):
+        assert rule_engine.check_edge(edge, profile, "12:00") == (
+            False,
+            "facility_out_of_service",
+        )
+
+
+def test_r6_outside_operating_hours():
+    edge = _edge(open_hours="07:00-22:00")
+    assert rule_engine.check_edge(edge, "pedestrian", "23:30") == (
+        False,
+        "outside_operating_hours",
+    )
+    assert rule_engine.check_edge(edge, "pedestrian", "14:00") == (True, None)
+
+
+def test_r6_opening_hours_range_crossing_midnight():
+    # 22:00-06:00 wraps past midnight: open late at night and early morning,
+    # closed in the middle of the day.
+    edge = _edge(open_hours="22:00-06:00")
+    assert rule_engine.check_edge(edge, "pedestrian", "23:30") == (True, None)
+    assert rule_engine.check_edge(edge, "pedestrian", "05:00") == (True, None)
+    assert rule_engine.check_edge(edge, "pedestrian", "14:00") == (
+        False,
+        "outside_operating_hours",
+    )
+
+
+def test_malformed_open_hours_never_blocks():
+    edge = _edge(open_hours="whenever")
+    assert rule_engine.check_edge(edge, "pedestrian", "14:00") == (True, None)
+
+
+# ---------------------------------------------------------------------------
+# R7: wheelchair width below 0.815 m (ADA 2010 403.5.1)
+# ---------------------------------------------------------------------------
+
+def test_r7_wheelchair_excludes_width_below_0_815_m():
+    edge = _edge(width_m=0.81)
+    assert rule_engine.check_edge(edge, "wheelchair", "12:00") == (
+        False,
+        "width_too_narrow",
+    )
+    # 0.9 m passes R7 (only the 0.815 hard floor applies), though the fuzzy
+    # narrow MF starts at 0.9.
+    edge_ok = _edge(width_m=0.9)
+    assert rule_engine.check_edge(edge_ok, "wheelchair", "12:00") == (True, None)
+
+
+def test_r7_not_applied_to_other_profiles():
+    edge = _edge(width_m=0.81)
+    for profile in ("crutch", "stroller", "pedestrian"):
         assert rule_engine.check_edge(edge, profile, "12:00") == (True, None)
-
-
-# ---------------------------------------------------------------------------
-# Rule 6: width hard limit
-# ---------------------------------------------------------------------------
-
-def test_wheelchair_excludes_width_below_0_9_m():
-    edge = _edge(width_m=0.85)
-    assert rule_engine.check_edge(edge, "wheelchair", "12:00") == (
-        False,
-        "width_too_narrow",
-    )
-
-
-def test_stroller_allows_width_below_wheelchair_limit():
-    # 0.80 m passes the 0.7 m stroller minimum.
-    edge = _edge(width_m=0.80)
-    assert rule_engine.check_edge(edge, "stroller", "12:00") == (True, None)
-    # but still fails the wheelchair 0.9 m minimum.
-    assert rule_engine.check_edge(edge, "wheelchair", "12:00") == (
-        False,
-        "width_too_narrow",
-    )
 
 
 def test_unknown_width_never_blocks():
@@ -224,7 +187,7 @@ def test_unknown_width_never_blocks():
 
 
 # ---------------------------------------------------------------------------
-# Rule 7: disputed verification status
+# Disputed verification status
 # ---------------------------------------------------------------------------
 
 def test_wheelchair_excludes_disputed_edges():
@@ -245,12 +208,11 @@ def test_disputed_edges_allowed_with_warning_for_other_profiles():
 
 
 # ---------------------------------------------------------------------------
-# String-comparison contract
+# String-comparison contract and rule order
 # ---------------------------------------------------------------------------
 
-def test_stairs_never_evaluated_by_truthiness():
-    # The string "unknown" is truthy; a truthiness check would wrongly count
-    # it as stairs. String comparison must keep it unknown.
+def test_string_enums_never_evaluated_by_truthiness():
+    # The string "unknown" is truthy; string comparison keeps it unknown.
     edge = _edge(stairs="unknown", stair_count=None)
     assert rule_engine.check_edge(edge, "stroller", "12:00") == (
         True,
@@ -268,10 +230,34 @@ def test_rule_order_blocked_beats_out_of_service():
 
 
 # ---------------------------------------------------------------------------
+# Table 3.3 parameters
+# ---------------------------------------------------------------------------
+
+def test_table_33_parameters():
+    expected = {
+        "wheelchair": (3.0, 5.0, 0.9),
+        "crutch": (4.0, 8.0, 0.8),
+        "stroller": (5.0, 8.0, 0.7),
+        "pedestrian": (8.0, 15.0, 0.5),
+    }
+    for profile_id, (a, b, w) in expected.items():
+        fp = get_profile(profile_id).fuzzy_params
+        assert (fp.slope_a, fp.slope_b, fp.width_w) == (a, b, w)
+
+
+def test_crutch_is_the_only_profile_with_steps_input():
+    for profile_id in ("wheelchair", "stroller", "pedestrian"):
+        assert get_profile(profile_id).has_steps_input is False
+    assert get_profile("crutch").has_steps_input is True
+
+
+# ---------------------------------------------------------------------------
 # filter_edges
 # ---------------------------------------------------------------------------
 
 def test_filter_edges_partitions_reasons_and_keeps_order():
+    # Slope is fuzzy-only in Table 3.2 (no hard slope rule), so E_STEEP
+    # stays usable and is penalised by the difficulty factor instead.
     edges = [
         _edge(edge_id="E_OK"),
         _edge(edge_id="E_BLOCKED", is_blocked=1),
@@ -279,8 +265,8 @@ def test_filter_edges_partitions_reasons_and_keeps_order():
         _edge(edge_id="E_STEEP", slope_deg=12.0),
     ]
     usable, reasons = rule_engine.filter_edges(edges, "wheelchair", "12:00")
-    assert [e["edge_id"] for e in usable] == ["E_OK"]
-    assert reasons == {"edge_blocked", "stairs_excluded", "slope_too_steep"}
+    assert [e["edge_id"] for e in usable] == ["E_OK", "E_STEEP"]
+    assert reasons == {"edge_blocked", "stairs_excluded"}
 
 
 def test_filter_edges_warnings_are_not_blocking_reasons():
@@ -296,14 +282,6 @@ def test_filter_edges_warnings_are_not_blocking_reasons():
 def test_unknown_profile_raises_value_error():
     with pytest.raises(ValueError):
         rule_engine.check_edge(_edge(), "bicycle", "12:00")
-
-
-def test_get_profile_returns_hard_limits():
-    wheelchair = get_profile("wheelchair")
-    assert wheelchair.allow_stairs is False
-    assert wheelchair.allow_unknown_stairs is False
-    assert wheelchair.max_slope_deg == 10.0
-    assert wheelchair.min_width_m == 0.9
 
 
 def test_check_edge_accepts_profile_instance():

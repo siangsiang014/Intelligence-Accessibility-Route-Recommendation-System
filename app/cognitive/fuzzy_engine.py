@@ -1,23 +1,28 @@
-"""Mamdani inference engine producing per-edge difficulty factors (Issue #4).
+"""Mamdani inference engine producing per-edge difficulty factors
+(Design report Section 3.3, Tables 3.3-3.4).
 
 ``difficulty_factor(edge, profile, weather)``:
 
-1. Extracts crisp inputs from the edge: slope (deg, defaulting to the
-   profile's cautious default when None), width (m, defaulting to the
-   "adequate" midpoint 1.2 m when None) and roughness (0-1, from the
-   surface string / surface_score).
-2. Runs the profile's cached Mamdani control system and defuzzifies the
-   difficulty output with the centroid method.
-3. Clamps to [1.0, 3.0] (the A* admissibility contract requires
-   factor >= 1.0; 3.0 caps how strongly one segment can be penalised).
-4. Applies the crisp rain rule *after* inference: when weather is
-   "raining" and cover is absent ("no"), multiply by a profile-specific
-   penalty; "partial"/"unknown" cover applies a smaller penalty; full
-   cover ("yes") leaves the factor unchanged. The product is clamped
-   back into [1.0, 3.0].
+1. Extracts crisp inputs: slope (deg; cautious default when None), width
+   (m; cautious default when None), surface score (0-10, 1/3/6/9
+   good/fair/poor), rain exposure (0-1) and — crutch/elderly only —
+   step count.
+2. Runs the profile's cached Mamdani control system: min for AND and
+   implication, max for aggregation, centroid defuzzification.
+3. Clamps to [1.0, 3.0] (A* admissibility needs factor >= 1.0; 3.0 is
+   the report's difficulty ceiling).
 
-Each profile's skfuzzy ControlSystem is built once and cached in
-``_CONTROL_SYSTEMS`` so repeated per-edge calls are cheap.
+If no rule fires, a ``FuzzyInferenceError`` is raised — never a silent
+fallback (a difficulty factor must always be a genuine inference result).
+
+Rain is handled inside the fuzzy system as the exposure input (report
+Section 3.3): exposure = 0 when clear; when raining,
+max(1 - cover_level, 0.5 if slippery_when_wet) with cover_level
+none=0, partial=0.5, full=1. There is no post-inference multiplier.
+
+Per Section 3.4, each (profile, weather) combination's control system is
+built once and cached; per-edge factors are additionally memoised in a
+factor table keyed by the crisp input tuple.
 """
 
 from __future__ import annotations
@@ -26,63 +31,53 @@ from typing import Any
 
 from skfuzzy import control as ctrl
 
+from app.cognitive.fuzzy_rules import build_rules
 from app.cognitive.membership_functions import (
-    build_antecedents_and_consequent,
-    surface_roughness,
+    build_variables,
+    exposure_score,
+    surface_score,
 )
-from app.cognitive.fuzzy_rules import build_rule_base
 from app.cognitive.mobility_profiles import MobilityProfile, get_profile
 
 #: Minimum / maximum difficulty factor (A* admissibility needs >= 1.0).
 MIN_FACTOR = 1.0
 MAX_FACTOR = 3.0
 
-#: Cautious width assumed when width_m is None (midpoint of "adequate").
+#: Cautious width assumed when width_m is None (report default: adequate).
 DEFAULT_WIDTH_M = 1.2
 
-# Cache of profile_id -> ControlSystem, built on first use.
-_CONTROL_SYSTEMS: dict[str, ctrl.ControlSystem] = {}
+#: Cautious step count assumed when stair_count is None on a stairs edge.
+DEFAULT_STEP_COUNT = 12.0
 
 
-def _get_control_system(profile: MobilityProfile) -> ctrl.ControlSystem:
-    """Return the cached Mamdani control system for one profile."""
-    if profile.profile_id not in _CONTROL_SYSTEMS:
-        slope, width, roughness, difficulty = build_antecedents_and_consequent(
-            profile.fuzzy_params
+class FuzzyInferenceError(RuntimeError):
+    """Raised when Mamdani inference produces no output (no rule fired)."""
+
+
+# Cache of (profile_id, weather) -> ControlSystem, built on first use.
+_CONTROL_SYSTEMS: dict[tuple[str, str], ctrl.ControlSystem] = {}
+
+# Memoised factor table: (profile_id, slope, width, surface, exposure,
+# steps) -> factor. Precomputed per profile+weather per Section 3.4.
+_FACTOR_TABLE: dict[tuple[Any, ...], float] = {}
+
+
+def _get_control_system(
+    profile: MobilityProfile, weather: str
+) -> ctrl.ControlSystem:
+    """Return the cached Mamdani control system for (profile, weather)."""
+    key = (profile.profile_id, weather)
+    if key not in _CONTROL_SYSTEMS:
+        fp = profile.fuzzy_params
+        variables = build_variables(
+            fp.slope_a,
+            fp.slope_b,
+            fp.width_w,
+            with_steps=profile.has_steps_input,
         )
-        rules = build_rule_base(slope, width, roughness, difficulty)
-        _CONTROL_SYSTEMS[profile.profile_id] = ctrl.ControlSystem(rules)
-    return _CONTROL_SYSTEMS[profile.profile_id]
-
-
-def _mamdani_difficulty(
-    profile: MobilityProfile, slope_deg: float, width_m: float, roughness: float
-) -> float:
-    """Run the profile's control system; centroid defuzzification output.
-
-    Falls back to the input-independent midpoint 2.0 when defuzzification
-    produces no output (skfuzzy raises ValueError, or leaves the output
-    dict empty when no rule fired — e.g. inputs fell between MFs); the
-    caller clamps the result into [1.0, 3.0].
-    """
-    sim = ctrl.ControlSystemSimulation(_get_control_system(profile))
-    # Clamp crisp inputs strictly inside the shared universes so the edge
-    # terms (which plateau at the universe bounds) always keep a nonzero
-    # membership — e.g. width 3.0 sits exactly on the "wide" trapezoid's
-    # descending shoulder endpoint.
-    slope_deg = min(max(slope_deg, 0.05), 29.9)
-    width_m = min(max(width_m, 0.31), 2.99)
-    roughness = min(max(roughness, 0.01), 0.99)
-    sim.input["slope"] = slope_deg
-    sim.input["width"] = width_m
-    sim.input["roughness"] = roughness
-    try:
-        sim.compute()
-    except ValueError:
-        return 2.0
-    if "difficulty" not in sim.output:
-        return 2.0
-    return float(sim.output["difficulty"])
+        rules = build_rules(variables)
+        _CONTROL_SYSTEMS[key] = ctrl.ControlSystem(rules)
+    return _CONTROL_SYSTEMS[key]
 
 
 def _clamp(value: float) -> float:
@@ -90,16 +85,78 @@ def _clamp(value: float) -> float:
     return max(MIN_FACTOR, min(MAX_FACTOR, value))
 
 
-def _rain_multiplier(edge: dict[str, Any], profile: MobilityProfile, weather: str) -> float:
-    """Post-inference rain multiplier for the edge (1.0 when not raining)."""
-    if weather != "raining":
-        return 1.0
-    covered = str(edge.get("covered", "unknown")).strip().lower()
-    if covered == "yes":
-        return 1.0
-    if covered in ("partial", "unknown"):
-        return profile.fuzzy_params.rain_penalty_partial_cover
-    return profile.fuzzy_params.rain_penalty_no_cover
+def _edge_crisp_inputs(
+    edge: dict[str, Any], profile: MobilityProfile, weather: str
+) -> tuple[float, float, float, float, float | None]:
+    """Extract the crisp inputs for one edge and profile.
+
+    Returns:
+        (slope_deg, width_m, surface, exposure, steps) — steps is None
+        unless the profile has the steps input.
+    """
+    fp = profile.fuzzy_params
+    slope = edge.get("slope_deg")
+    slope = float(slope) if slope is not None else fp.default_slope_deg
+    width = edge.get("width_m")
+    width = float(width) if width is not None else DEFAULT_WIDTH_M
+    surface = surface_score(edge)
+    exposure = exposure_score(edge, weather)
+    steps = None
+    if profile.has_steps_input:
+        count = edge.get("stair_count")
+        steps = float(count) if count is not None else 0.0
+    return slope, width, surface, exposure, steps
+
+
+def _mamdani_difficulty(
+    profile: MobilityProfile,
+    weather: str,
+    slope_deg: float,
+    width_m: float,
+    surface: float,
+    exposure: float,
+    steps: float | None,
+) -> float:
+    """Run the control system; centroid defuzzification output.
+
+    Raises:
+        FuzzyInferenceError: If no rule fires or the output is empty.
+    """
+    sim = ctrl.ControlSystemSimulation(_get_control_system(profile, weather))
+    # Clamp crisp inputs strictly inside the shared universes so the edge
+    # terms (whose shoulders end at the universe bounds) always keep a
+    # nonzero membership — e.g. width 3.0 sits exactly on the "adequate"
+    # trapezoid's shoulder endpoint where its membership is 0.
+    try:
+        sim.input["slope"] = min(max(slope_deg, 0.05), 29.9)
+        sim.input["width"] = min(max(width_m, 0.31), 2.99)
+        sim.input["surface"] = min(max(surface, 0.05), 9.99)
+        sim.input["exposure"] = min(max(exposure, 0.01), 0.99)
+        if steps is not None:
+            sim.input["steps"] = min(max(steps, 0.0), 24.0)
+    except ValueError as exc:
+        # Raised by skfuzzy when the rule set cannot consume an input
+        # (e.g. a control system with no rules at all).
+        raise FuzzyInferenceError(
+            f"Fuzzy system rejected inputs for {profile.profile_id}: "
+            f"slope={slope_deg} width={width_m} surface={surface} "
+            f"exposure={exposure} steps={steps}"
+        ) from exc
+    try:
+        sim.compute()
+    except ValueError as exc:
+        raise FuzzyInferenceError(
+            f"No rule fired for {profile.profile_id}: slope={slope_deg} "
+            f"width={width_m} surface={surface} exposure={exposure} "
+            f"steps={steps}"
+        ) from exc
+    if "difficulty" not in sim.output or sim.output["difficulty"] is None:
+        raise FuzzyInferenceError(
+            f"Empty defuzzification for {profile.profile_id}: "
+            f"slope={slope_deg} width={width_m} surface={surface} "
+            f"exposure={exposure} steps={steps}"
+        )
+    return float(sim.output["difficulty"])
 
 
 def difficulty_factor(
@@ -115,23 +172,29 @@ def difficulty_factor(
     Returns:
         Difficulty factor in [1.0, 3.0]: the edge's A* cost is
         ``distance_m * difficulty_factor``.
+
+    Raises:
+        FuzzyInferenceError: If no fuzzy rule fires for the input
+            combination (no silent fallback).
     """
     if not isinstance(profile, MobilityProfile):
         profile = get_profile(profile)
 
-    params = profile.fuzzy_params
-    slope_deg = edge.get("slope_deg")
-    slope_deg = (
-        float(slope_deg) if slope_deg is not None else params.default_slope_deg
-    )
-    width_m = edge.get("width_m")
-    width_m = float(width_m) if width_m is not None else DEFAULT_WIDTH_M
+    inputs = _edge_crisp_inputs(edge, profile, weather)
+    key = (profile.profile_id, weather, inputs)
+    if key in _FACTOR_TABLE:
+        return _FACTOR_TABLE[key]
 
-    raw = _mamdani_difficulty(profile, slope_deg, width_m, surface_roughness(edge))
-    factor = _clamp(raw) * _rain_multiplier(edge, profile, weather)
-    return round(_clamp(factor), 4)
+    slope, width, surface, exposure, steps = inputs
+    raw = _mamdani_difficulty(
+        profile, weather, slope, width, surface, exposure, steps
+    )
+    factor = round(_clamp(raw), 4)
+    _FACTOR_TABLE[key] = factor
+    return factor
 
 
 def reset_cache() -> None:
-    """Clear the control-system cache (used by tests and hot-reload)."""
+    """Clear the control-system and factor-table caches (tests/reload)."""
     _CONTROL_SYSTEMS.clear()
+    _FACTOR_TABLE.clear()

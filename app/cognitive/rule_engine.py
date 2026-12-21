@@ -1,16 +1,25 @@
-"""Hard IF-THEN accessibility constraints (Issue #4, part 1: rules R-style).
+"""Hard IF-THEN accessibility constraints (Design report Table 3.2).
 
-``check_edge`` evaluates the rule base in a fixed order — blocked, service
-status, opening hours, stairs, kerb, slope, width, and finally the data-trust
-rules for disputed attributes. The first failing rule wins and returns a
-machine-readable reason code. Edges that pass every rule but carry missing or
-disputed data remain usable and return a warning code instead.
+Rule evaluation order (first failing rule wins, reason codes reused from
+the API's existing vocabulary):
+R5  blocked walkway                     -> "edge_blocked"
+R6  broken lift / outside lift hours    -> "facility_out_of_service" /
+                                            "outside_operating_hours"
+R1  wheelchair steps > 0                -> "stairs_excluded"
+R3  stroller steps > 0                  -> "stairs_excluded"
+R2  wheelchair uncut kerb               -> "uncut_kerb_excluded"
+R4  stroller uncut kerb                 -> "uncut_kerb_excluded"
+R7  wheelchair width < 0.815 m          -> "width_too_narrow"
+    wheelchair unknown stairs           -> "unknown_stairs_excluded"
+    wheelchair disputed data            -> "disputed_data"
+
+Edges that pass but carry unknown-stairs or disputed data remain usable
+and return a warning code instead of a blocking code.
 
 All attribute comparisons are string comparisons against the database
-enumerations in app/database/schema.sql (``"yes"``/``"no"``/``"unknown"``
-etc.); slope_deg and width_m may be None and are never rejected solely for
-being unknown — that case triggers a warning, not a block, except where the
-profile explicitly distrusts unknown data (wheelchair stairs).
+enumerations in app/database/schema.sql; slope_deg and width_m may be
+None and unknown values never block except the wheelchair data-trust
+rules above (report Section 2: never assume unknown is accessible).
 """
 
 from __future__ import annotations
@@ -36,12 +45,11 @@ def _parse_hhmm(value: str) -> int | None:
 
 
 def _is_edge_open_at(edge: dict[str, Any], query_time: str) -> bool:
-    """True if the edge is open at ``query_time``.
+    """True if the edge is open at ``query_time`` (rule R6, hours check).
 
-    Supports ranges crossing midnight (e.g. "22:00-06:00"): a range is
-    considered open when query_time lies inside either the main interval or
-    the wrapped tail before midnight + head after midnight. Edges without
-    usable ``open_hours`` are always open.
+    Supports ranges crossing midnight (e.g. "22:00-06:00"): open from the
+    start time to midnight and from midnight to the end time. Edges with
+    missing or unparseable ``open_hours`` are always open.
     """
     open_hours = edge.get("open_hours")
     if not open_hours or "-" not in str(open_hours):
@@ -54,7 +62,7 @@ def _is_edge_open_at(edge: dict[str, Any], query_time: str) -> bool:
         return True
     if start_m <= end_m:
         return start_m <= query_m <= end_m
-    # Crosses midnight: e.g. 22:00-06:00 -> open from 22:00 to 24:00 and 00:00 to 06:00
+    # Crosses midnight: e.g. 22:00-06:00 -> open 22:00-24:00 and 00:00-06:00
     return query_m >= start_m or query_m <= end_m
 
 
@@ -69,64 +77,46 @@ def _has_steps(edge: dict[str, Any]) -> bool:
 def check_edge(
     edge: dict[str, Any], profile: str | MobilityProfile, query_time: str
 ) -> tuple[bool, str | None]:
-    """Evaluate all hard rules for one edge.
+    """Evaluate the Table 3.2 hard rules for one edge.
 
     Args:
         edge: Edge dict as returned by app.database.repository.list_edges.
         profile: Profile id or a MobilityProfile instance.
-        query_time: "HH:MM" 24-hour time used for opening-hours rules.
+        query_time: "HH:MM" 24-hour time for the R6 hours check.
 
     Returns:
         (allowed, reason):
           * (True, None) — usable, no data caveat;
-          * (True, "unknown_stairs") — usable, but ``stairs`` is unknown;
-          * (True, "disputed_data") — usable, but verification is disputed;
-          * (False, reason) — excluded, reason is a blocking reason code
-            (e.g. "edge_blocked", "facility_out_of_service",
-            "outside_operating_hours", "stairs_excluded",
-            "unknown_stairs_excluded", "uncut_kerb_excluded",
-            "slope_too_steep", "width_too_narrow", "disputed_data").
+          * (True, "unknown_stairs") — usable, stairs unknown (non-wheelchair);
+          * (True, "disputed_data") — usable, verification disputed;
+          * (False, reason) — excluded, blocking reason code.
     """
     if not isinstance(profile, MobilityProfile):
         profile = get_profile(profile)
 
-    # 1. Blocked walkway (R5)
+    # R5: blocked walkway (all profiles)
     if edge.get("is_blocked"):
         return False, "edge_blocked"
 
-    # 2. Broken lift / out of service (R6)
+    # R6: broken lift (all profiles)
     if not edge.get("in_service", 1):
         return False, "facility_out_of_service"
 
-    # 3. Opening hours (R6)
+    # R6: request time outside lift/edge operating hours (all profiles)
     if not _is_edge_open_at(edge, query_time):
         return False, "outside_operating_hours"
 
-    # 4. Stairs (R1/R3 and per-profile unknown-stairs handling)
+    # R1 / R3: steps > 0 removes the edge (wheelchair, stroller)
     stairs = edge.get("stairs")
-    if not profile.allow_stairs:
-        if _has_steps(edge):
-            return False, "stairs_excluded"
-        if stairs == "unknown":
-            if not profile.allow_unknown_stairs:
-                return False, "unknown_stairs_excluded"
-            return True, "unknown_stairs"
+    if profile.exclude_steps and _has_steps(edge):
+        return False, "stairs_excluded"
 
-    # 4b. Kerb (R2/R4): uncut kerbs exclude wheelchair and stroller profiles.
+    # R2 / R4: uncut kerb removes the edge (wheelchair, stroller)
     kerb = str(edge.get("kerb", "unknown")).strip().lower()
-    if profile.excludes_uncut_kerb and kerb == "uncut":
+    if profile.exclude_uncut_kerb and kerb == "uncut":
         return False, "uncut_kerb_excluded"
 
-    # 5. Slope (hard limit; unknown slope never blocks, only warns later)
-    slope = edge.get("slope_deg")
-    if (
-        profile.max_slope_deg is not None
-        and slope is not None
-        and float(slope) > profile.max_slope_deg
-    ):
-        return False, "slope_too_steep"
-
-    # 6. Width (hard limit; unknown width never blocks)
+    # R7: wheelchair width below 0.815 m (ADA 2010 403.5.1)
     width = edge.get("width_m")
     if (
         profile.min_width_m is not None
@@ -135,7 +125,9 @@ def check_edge(
     ):
         return False, "width_too_narrow"
 
-    # 7. Data trust: disputed verification status
+    # Data trust: unknown stairs warn; disputed data blocked for wheelchair
+    if stairs == "unknown":
+        return True, "unknown_stairs"
     if edge.get("verification_status") == "disputed":
         if not profile.allow_disputed:
             return False, REASON_DISPUTED
@@ -157,8 +149,8 @@ def filter_edges(
     Returns:
         (usable_edges, blocking_reasons):
           usable_edges preserves input order; blocking_reasons is the set of
-          blocking reason codes found among excluded edges (warning codes are
-          not included; they surface later as per-edge warnings).
+          blocking reason codes found among excluded edges (warning codes
+          are not included; they surface later as per-edge warnings).
     """
     if not isinstance(profile, MobilityProfile):
         profile = get_profile(profile)
