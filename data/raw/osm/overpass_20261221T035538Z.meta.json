@@ -1,0 +1,13 @@
+{
+  "file": "overpass_20261221T035538Z.json",
+  "retrieved_utc": "20261221T035538Z",
+  "bbox_swne": [
+    1.5618,
+    103.6365,
+    1.5655,
+    103.6408
+  ],
+  "endpoint": "https://api.openstreetmap.org/api/0.6/map.json?bbox=103.6365,1.5618,103.6408,1.5655",
+  "elements": 1190,
+  "attribution": "Contains data (c) OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright"
+}

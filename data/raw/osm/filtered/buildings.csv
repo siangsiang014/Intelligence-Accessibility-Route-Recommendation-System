@@ -1,0 +1,6 @@
+building_id,name,entrance_node_ids,lift_available,lift_open,lift_close,lift_days,ramp_locations,source,observed_date,verification_status,notes
+N24,N24,,,,,,,osm,2026-12-21,unverified,way/207278259; building=yes
+UTM_DIGITAL,UTM Digital (D07 CICT),,,,,,,osm,2026-12-21,unverified,way/207409191; building=yes
+N28A,N28A (Faculty of Computing),,,,,,,osm,2026-12-21,unverified,way/446796239; building=yes
+N28,N28 (Faculty of Computing),,,,,,,osm,2026-12-21,unverified,way/840401384; building=yes
+OSMAN,Nasi Kandar Osman,,no,,,,,field_survey,2026-12-21,unverified,Not mapped as separate OSM building; verify entrance coordinates on site

@@ -1,0 +1,69 @@
+{
+  "version": "0.1.0",
+  "description": "Machine-readable data contract for the IARS campus graph. scripts/iars_data.py validates against this file. Blank cell = unknown; unknown is never treated as accessible.",
+  "enums": {
+    "yes_no_unknown": ["yes", "no", "unknown"],
+    "covered": ["yes", "partial", "no", "unknown"],
+    "surface": ["smooth_paved", "rough_paved", "tiles", "gravel", "grass", "dirt", "unknown"],
+    "source": ["osm", "field_survey", "synthetic"],
+    "verification_status": ["verified", "unverified", "disputed"],
+    "node_type": ["building", "entrance", "junction"]
+  },
+  "completeness_attributes": ["stairs", "ramp", "slope_deg", "width_m", "covered"],
+  "secondary_attributes": ["surface", "obstacles"],
+  "limits": {
+    "slope_deg": [0, 45],
+    "slope_deg_warn_above": 15,
+    "width_m": [0.3, 10],
+    "distance_tolerance": 0.98,
+    "distance_warn_ratio": 3.0,
+    "stale_days": 180
+  },
+  "nodes": {
+    "node_id":             {"type": "string", "required": true,  "desc": "Unique id, e.g. J01 or N28A_E1"},
+    "name":                {"type": "string", "desc": "Human readable label"},
+    "node_type":           {"type": "enum", "enum": "node_type", "required": true},
+    "building_id":         {"type": "string", "desc": "buildings.building_id; required for entrance nodes"},
+    "lat":                 {"type": "float", "required": true, "desc": "WGS84 decimal degrees"},
+    "lon":                 {"type": "float", "required": true, "desc": "WGS84 decimal degrees"},
+    "source":              {"type": "enum", "enum": "source", "required": true},
+    "osm_ref":             {"type": "string", "desc": "e.g. node/123456"},
+    "observed_date":       {"type": "date", "recommended": true, "desc": "YYYY-MM-DD"},
+    "verification_status": {"type": "enum", "enum": "verification_status", "required": true},
+    "notes":               {"type": "string"}
+  },
+  "edges": {
+    "edge_id":             {"type": "string", "required": true},
+    "from_node":           {"type": "string", "required": true},
+    "to_node":             {"type": "string", "required": true},
+    "distance_m":          {"type": "float", "required": true, "desc": "Walking length in metres; must be >= straight-line distance so A* heuristic stays admissible"},
+    "stairs":              {"type": "enum", "enum": "yes_no_unknown"},
+    "stair_count":         {"type": "int", "desc": "Number of steps when stairs=yes"},
+    "ramp":                {"type": "enum", "enum": "yes_no_unknown"},
+    "slope_deg":           {"type": "float", "desc": "Steepest sustained slope, absolute degrees"},
+    "width_m":             {"type": "float", "desc": "Narrowest clear width along the walkway, metres"},
+    "surface":             {"type": "enum", "enum": "surface"},
+    "covered":             {"type": "enum", "enum": "covered", "desc": "Roof or shelter against rain"},
+    "obstacles":           {"type": "string", "desc": "Free text; 'none' = surveyed and clear, blank = unknown"},
+    "source":              {"type": "enum", "enum": "source", "required": true},
+    "osm_ref":             {"type": "string", "desc": "e.g. way/123456"},
+    "observed_date":       {"type": "date", "recommended": true},
+    "verification_status": {"type": "enum", "enum": "verification_status", "required": true},
+    "surveyor":            {"type": "string", "desc": "Anonymous code such as S1; no names"},
+    "notes":               {"type": "string"}
+  },
+  "buildings": {
+    "building_id":         {"type": "string", "required": true},
+    "name":                {"type": "string", "required": true},
+    "entrance_node_ids":   {"type": "list", "desc": "Semicolon separated node_ids"},
+    "lift_available":      {"type": "enum", "enum": "yes_no_unknown"},
+    "lift_open":           {"type": "time", "desc": "HH:MM"},
+    "lift_close":          {"type": "time", "desc": "HH:MM"},
+    "lift_days":           {"type": "string", "desc": "e.g. daily or Mon-Fri"},
+    "ramp_locations":      {"type": "string", "desc": "Free text or node/edge ids, semicolon separated"},
+    "source":              {"type": "enum", "enum": "source", "required": true},
+    "observed_date":       {"type": "date", "recommended": true},
+    "verification_status": {"type": "enum", "enum": "verification_status", "required": true},
+    "notes":               {"type": "string"}
+  }
+}
