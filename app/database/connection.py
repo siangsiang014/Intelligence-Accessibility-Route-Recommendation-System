@@ -37,10 +37,41 @@ def close_db(_exc: BaseException | None = None) -> None:
         conn.close()
 
 
+_COLUMN_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
+    "buildings": [
+        ("step_free_entrance_ids", "TEXT DEFAULT ''"),
+        ("accessible_toilet", "TEXT NOT NULL DEFAULT 'unknown'"),
+        ("facilities", "TEXT DEFAULT ''"),
+    ],
+    "edges": [
+        ("edge_type", "TEXT NOT NULL DEFAULT 'walkway'"),
+        ("surface_score", "REAL"),
+        ("kerb", "TEXT NOT NULL DEFAULT 'unknown'"),
+        ("slippery_when_wet", "TEXT NOT NULL DEFAULT 'unknown'"),
+    ],
+}
+
+
+def _ensure_schema_columns(conn: sqlite3.Connection) -> None:
+    """Add new columns to pre-existing SQLite databases without losing data."""
+    for table, columns in _COLUMN_MIGRATIONS.items():
+        existing = {
+            row["name"]
+            for row in conn.execute(f"PRAGMA table_info({table})").fetchall()
+        }
+        if not existing:
+            continue
+        for col_name, col_def in columns:
+            if col_name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_def}")
+
+
 def apply_schema(conn: sqlite3.Connection) -> None:
-    """Execute schema.sql against an open connection."""
+    """Run additive migrations on pre-existing tables, then apply schema.sql."""
+    _ensure_schema_columns(conn)
     schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
     conn.executescript(schema_sql)
+    _ensure_schema_columns(conn)
     conn.commit()
 
 

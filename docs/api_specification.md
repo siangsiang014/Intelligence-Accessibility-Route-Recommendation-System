@@ -1,6 +1,6 @@
-# API Specification (Frozen v1.0 — Phase 2)
+# API Specification (v1.1 — Aligned with Design Sections 2.0 & 3.0)
 
-This document defines the agreed REST API contract between Frontend (Member 3),
+This document defines the REST API contract between Frontend (Member 3),
 Backend (Member 2), Cognitive Engine (Member 1) and Data Layer (Member 4).
 
 ## Conventions
@@ -11,8 +11,10 @@ Backend (Member 2), Cognitive Engine (Member 1) and Data Layer (Member 4).
   - GeoJSON `geometry.coordinates` strictly uses `[longitude, latitude]` (RFC 7946).
   - Convenience Leaflet fields (`position`, `leaflet_points`) explicitly use `[latitude, longitude]`.
 - **Profiles**: `wheelchair`, `crutch`, `stroller`, `pedestrian`.
-- **Weather**: `"clear"` or `"raining"` (backend also accepts boolean `raining` for backwards compatibility with early frontend mocks).
-- **Query time**: optional `query_time` in `"HH:MM"` 24-hour format (defaults to current server local time) used to evaluate building lift operating hours.
+- **Weather / Rain**: accepts `weather` (`"clear"` or `"raining"`), `rain` (boolean, per Section 3.4), or `raining` (boolean).
+- **Query time**: optional `query_time` (or `time`) in `"HH:MM"` 24-hour format (defaults to current server local time), used by hard rule **R6** to evaluate lift/edge operating hours.
+- **Stale data threshold**: edges surveyed more than **183 days** ago (or undated) trigger a staleness warning (`DATA_STALE_DAYS = 183`).
+- **Missing data semantics**: unknown or unverified attributes are never assumed to be accessible; edges remain usable unless excluded by hard rules **R1–R7**, and emit explicit warnings.
 - **Privacy**: Foreground GPS tracking stays in the browser. The backend never stores personal location history.
 - **Error envelope**:
 
@@ -30,7 +32,7 @@ Backend (Member 2), Cognitive Engine (Member 1) and Data Layer (Member 4).
 
 ### 1. `GET /api/locations`
 
-Returns selectable campus destinations/nodes and building facility frames.
+Returns selectable campus nodes enriched with building frame details (entrances with main entrance first, step-free entrances, lift availability/hours, ramps, and accessible toilet).
 
 **Response `200 OK`**:
 ```json
@@ -39,19 +41,25 @@ Returns selectable campus destinations/nodes and building facility frames.
     {
       "id": "N28A",
       "node_id": "N28A_ENT",
-      "name": "N28A",
+      "name": "N28A Entrance",
       "description": "Faculty of Computing (N28A)",
       "node_type": "entrance",
       "building_id": "N28A",
-      "position": [1.564711, 103.637523],
-      "coordinates": [103.637523, 1.564711],
+      "level": 1,
+      "position": [1.564727, 103.637297],
+      "coordinates": [103.637297, 1.564727],
       "verification_status": "verified",
+      "observed_date": "2026-12-15",
       "facilities": {
+        "entrance_node_ids": "N28A_ENT",
+        "step_free_entrance_ids": "N28A_ENT",
         "lift_available": "yes",
         "lift_open": "07:00",
         "lift_close": "22:00",
         "lift_days": "daily",
-        "ramp_locations": "Main entrance"
+        "ramp_locations": "Main entrance ramp",
+        "accessible_toilet": "yes",
+        "facilities": ""
       }
     }
   ]
@@ -60,88 +68,28 @@ Returns selectable campus destinations/nodes and building facility frames.
 
 ### 2. `GET /api/pathways`
 
-Returns campus walkways as a GeoJSON `FeatureCollection` with accessibility attributes and status flags (`is_blocked`, `in_service`, `verification_status`).
-
-**Response `200 OK`**:
-```json
-{
-  "type": "FeatureCollection",
-  "features": [
-    {
-      "type": "Feature",
-      "id": "E01",
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [[103.638064, 1.563941], [103.637297, 1.564727]]
-      },
-      "properties": {
-        "edge_id": "E01",
-        "from_node": "N28_ENT",
-        "to_node": "N28A_ENT",
-        "distance_m": 120.0,
-        "stairs": "no",
-        "ramp": "yes",
-        "slope_deg": 3.5,
-        "width_m": 1.8,
-        "surface": "smooth_paved",
-        "covered": "yes",
-        "is_blocked": false,
-        "in_service": true,
-        "verification_status": "verified",
-        "observed_date": "2026-12-15"
-      }
-    }
-  ]
-}
-```
+Returns campus edges as a GeoJSON `FeatureCollection` with accessibility attributes (`edge_type`, `distance_m`, `stairs`, `stair_count`, `ramp`, `slope_deg`, `width_m`, `surface`, `surface_score`, `kerb`, `covered`, `slippery_when_wet`, `open_hours`, `in_service`, `is_blocked`, `verification_status`, `observed_date`, `source`).
 
 ### 3. `GET /api/profiles`
 
-Returns the four supported mobility profiles and their hard-constraint summaries.
-
-**Response `200 OK`**:
-```json
-{
-  "profiles": [
-    {
-      "id": "wheelchair",
-      "label": "Wheelchair",
-      "description": "Step-free routes only; avoids stairs and steep slopes."
-    }
-  ]
-}
-```
+Returns the four supported mobility profiles (`wheelchair`, `crutch`, `stroller`, `pedestrian`) and their constraint summaries aligned with Rules **R1–R7**.
 
 ### 4. `POST /api/locations/nearest`
 
 Maps a browser foreground GPS coordinate to the nearest campus node without storing the coordinate.
 
-**Request**:
-```json
-{
-  "lat": 1.56405,
-  "lon": 103.63802
-}
-```
-
-**Response `200 OK`**:
-```json
-{
-  "within_zone": true,
-  "distance_m": 12.4,
-  "max_snap_distance_m": 100.0,
-  "nearest_node": {
-    "node_id": "N28_ENT",
-    "name": "N28 Entrance",
-    "position": [1.563941, 103.638064]
-  },
-  "warning": "Proximity to a node does not guarantee a step-free connecting path from your exact spot."
-}
-```
+**Request**: `{"lat": 1.56405, "lon": 103.63802}`
 
 ### 5. `POST /api/route`
 
-Computes an accessible route using the cognitive pipeline (rule engine → Mamdani fuzzy inference → A* search → explanation).
+Computes an accessible route following the Design Section 3.4 pipeline:
+1. Validate start, destination, profile, rain/weather, and time; convert building IDs to their first listed entrance node.
+2. If start and destination resolve to the same node, return `200 OK` immediately with `distance_m: 0.0`.
+3. Compute the distance-only Dijkstra baseline (removing only blocked walkways and broken lifts).
+4. Filter edges using hard rules **R1–R7** (`width < 0.815 m` for wheelchair R7, uncut kerbs R2/R4, stairs R1/R3, blocked R5, broken/closed lift R6) and run admissible A\*.
+5. If the route uses a lift edge, compute a lift-free backup route (`alternative_route`). If a lift on the route has a pending unverified barrier report, show the backup route first and place the lift route in `alternative_route`.
+6. If no route exists, never relax hard rules: return `reachable: false` with `blocking_barriers` on the shortest path and `nearest_reachable_node`.
+7. Generate template-based explanation (distance delta, avoided barriers, covered share) and warnings (difficult segments `>= 2.0`, unverified/incomplete edges, stale `> 183 days` edges, lift dependency, pending reports).
 
 **Request**:
 ```json
@@ -149,7 +97,7 @@ Computes an accessible route using the cognitive pipeline (rule engine → Mamda
   "start": "N28A",
   "destination": "UTM_DIGITAL",
   "profile": "wheelchair",
-  "weather": "raining",
+  "rain": true,
   "query_time": "14:30"
 }
 ```
@@ -158,93 +106,84 @@ Computes an accessible route using the cognitive pipeline (rule engine → Mamda
 ```json
 {
   "reachable": true,
-  "engine": "cognitive_astar",
+  "engine": "backend_fallback_astar",
   "start": "N28A",
   "destination": "UTM_DIGITAL",
   "profile": "wheelchair",
   "weather": "raining",
+  "rain": true,
   "query_time": "14:30",
   "distance_m": 245.0,
   "accessibility_cost": 281.5,
   "step_free": true,
   "covered_ratio": 0.82,
+  "difficult_segments": 0,
+  "uses_lift": false,
+  "expanded_nodes": 4,
   "node_ids": ["N28A_ENT", "J01", "UTM_DIGITAL_ENT"],
   "edge_ids": ["E01", "E05"],
   "geometry": {
     "type": "LineString",
-    "coordinates": [[103.637523, 1.564711], [103.638907, 1.562515]]
+    "coordinates": [[103.637297, 1.564727], [103.638907, 1.562515]]
   },
-  "leaflet_points": [[1.564711, 103.637523], [1.562515, 103.638907]],
-  "explanation": "This route is 45 m longer than the shortest path to avoid 1 flight of stairs and stay mostly covered during rain.",
+  "leaflet_points": [[1.564727, 103.637297], [1.562515, 103.638907]],
+  "explanation": "This route is 45 m longer than the shortest route because it avoids 1 stair section(s). 82% of the route is covered for rain.",
   "warnings": [
-    "Edge E05 has unverified survey data; please exercise caution."
+    "1 segment(s) have unverified or incomplete accessibility data: E05."
   ],
   "baseline_comparison": {
     "shortest_distance_m": 200.0,
     "extra_distance_m": 45.0,
     "extra_distance_pct": 22.5,
-    "barriers_avoided": 1
+    "barriers_avoided": 1,
+    "baseline_expanded_nodes": 5
   },
+  "alternative_route": null,
   "response_time_ms": 14.2
 }
 ```
 
-**Response `200 OK`** (no feasible route — sensible fallback):
+**Response `200 OK`** (no feasible route — no hard rules relaxed):
 ```json
 {
   "reachable": false,
-  "engine": "cognitive_astar",
+  "engine": "backend_fallback_astar",
   "start": "N28A",
-  "destination": "UTM_DIGITAL",
+  "destination": "N28",
   "profile": "wheelchair",
-  "weather": "raining",
-  "query_time": "23:00",
-  "explanation": "No step-free route is currently available under the active constraints.",
-  "blocking_reasons": ["stairs_excluded", "lift_closed_or_edge_blocked"],
-  "warnings": ["Try another time window or check alternative entrances."]
+  "weather": "clear",
+  "rain": false,
+  "query_time": "23:30",
+  "explanation": "No feasible route found for the wheelchair profile under active constraints at 23:30. Shortest path blocked by: E_STAIRS (R1: stairs_excluded). Nearest reachable point is N28A Entrance (122.1 m from destination).",
+  "blocking_reasons": ["stairs_excluded"],
+  "blocking_barriers": [
+    { "edge_id": "E_STAIRS", "rule": "R1", "reason": "stairs_excluded" }
+  ],
+  "nearest_reachable_node": {
+    "node_id": "N28A_ENT",
+    "name": "N28A Entrance",
+    "distance_to_destination_m": 122.1,
+    "distance_from_start_m": 0.0,
+    "position": [1.564727, 103.637297],
+    "coordinates": [103.637297, 1.564727]
+  },
+  "warnings": [
+    "Hard accessibility constraints were not relaxed. Try another time window, check alternative entrances, or verify temporary blocks."
+  ],
+  "response_time_ms": 4.1
 }
 ```
 
-**Error statuses**: `400` (invalid input / same start and destination), `404` (unknown start or destination), `500` (internal error).
+**Error statuses**: `400` (invalid input), `404` (unknown start or destination), `500` (internal error).
 
 ### 6. `POST /api/reports`
 
-Submits a user report of an inaccessible or blocked walkway. Reports enter `pending` status and do **not** modify the map until an administrator approves them.
+Submits a user report of an inaccessible or blocked walkway or broken lift. Reports enter `pending` status and do **not** modify the graph until an administrator approves them.
+Valid `issue_type` values: `blocked`, `stairs_unmarked`, `broken_lift`, `uncut_kerb`, `narrow_path`, `steep_slope`, `surface_damage`, `flooding`, `other`.
 
-**Request**:
-```json
-{
-  "edge_id": "E01",
-  "location_label": "Covered walkway between N28 and N28A",
-  "issue_type": "blocked",
-  "description": "Maintenance cones blocking ramp entrance.",
-  "is_temporary": true
-}
-```
-
-**Response `201 Created`**:
-```json
-{
-  "report_id": 1,
-  "status": "pending",
-  "message": "Report submitted for administrator verification."
-}
-```
-
-### 7. `POST /api/admin/login` & `POST /api/admin/logout`
+### 7. `POST /api/admin/login`, `POST /api/admin/logout` & `GET /api/admin/session`
 
 Authenticates an administrator using a server-side session cookie (`HttpOnly`, `SameSite=Lax`).
-
-**Login Request**:
-```json
-{
-  "username": "admin",
-  "password": "********"
-}
-```
-
-**Response `200 OK`**: `{"authenticated": true, "username": "admin"}`
-**Response `401 Unauthorized`**: `{"error": "unauthorized", "message": "Invalid username or password."}`
 
 ### 8. `GET /api/admin/reports` (Admin session required)
 
@@ -252,24 +191,10 @@ Lists submitted reports. Optional query parameter `?status=pending|approved|reje
 
 ### 9. `PATCH /api/admin/reports/<report_id>` (Admin session required)
 
-Approves, rejects, or resolves a report:
-- `action: "approve"` → sets report `status = "approved"`; if linked to an `edge_id`, sets `edges.is_blocked = 1` so routing immediately excludes that walkway.
-- `action: "reject"` → sets report `status = "rejected"`; map unchanged.
-- `action: "resolve"` → sets report `status = "resolved"`; if linked to an `edge_id` with no other approved reports, sets `edges.is_blocked = 0` to re-open the walkway.
-
-**Request**:
-```json
-{
-  "action": "approve",
-  "admin_note": "Confirmed construction barrier on site."
-}
-```
-
-**Response `200 OK`**:
-```json
-{
-  "report": { "report_id": 1, "status": "approved", "edge_id": "E01" },
-  "edge_updated": true,
-  "edge_is_blocked": true
-}
-```
+Approves, rejects, or resolves a report and synchronizes paired bidirectional edges (`edge_id` and `edge_id_REV`):
+- `action: "approve"`:
+  - For `issue_type == "broken_lift"`, sets `edges.in_service = 0` (**R6**).
+  - For other edge reports, sets `edges.is_blocked = 1` (**R5**).
+  - Triggers cognitive engine cache refresh if registered.
+- `action: "reject"` → marks report `rejected`; graph unchanged.
+- `action: "resolve"` → marks report `resolved`; restores `in_service = 1` or `is_blocked = 0` once no other approved reports of that category remain on the edge pair, and triggers cognitive cache refresh.

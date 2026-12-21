@@ -5,12 +5,27 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
+from app.cognitive import route_engine as cognitive_route_engine
 from app.database import repository
 from app.services.validation import ValidationError
 
 
 class ReportNotFoundError(LookupError):
     """Raised when a report ID does not exist."""
+
+
+def _notify_cognitive_graph_updated() -> None:
+    """Refresh/invalidate cached cognitive graph and fuzzy tables after DB edits.
+
+    Per Design Sections 2.3 and 3.4, precomputed difficulty tables and the
+    in-memory routing graph are refreshed whenever an approved change updates
+    the persistent SQLite store.
+    """
+    for hook_name in ("refresh_cache", "invalidate_cache", "rebuild_graph"):
+        hook = getattr(cognitive_route_engine, hook_name, None)
+        if callable(hook):
+            hook()
+            return
 
 
 def submit_report(conn: sqlite3.Connection, data: dict[str, Any]) -> dict[str, Any]:
@@ -37,7 +52,16 @@ def review_report(
     admin_id: int,
     admin_note: str = "",
 ) -> dict[str, Any]:
-    """Apply an admin review action and synchronize walkway blocked status."""
+    """Apply an admin review action and synchronize walkway/lift status.
+
+    - Approving a `broken_lift` report marks the linked edge (and reverse pair)
+      out of service (`in_service = 0`, enforced by R6).
+    - Approving other edge barrier reports marks the linked edge (and reverse
+      pair) blocked (`is_blocked = 1`, enforced by R5).
+    - Resolving restores `in_service = 1` or `is_blocked = 0` once no other
+      approved reports of that category remain on the edge pair.
+    - Rejecting leaves the routing graph untouched.
+    """
     existing = repository.get_report(conn, report_id)
     if existing is None:
         raise ReportNotFoundError(f"Report {report_id} not found.")
@@ -59,29 +83,43 @@ def review_report(
 
     edge_updated = False
     edge_is_blocked: bool | None = None
+    edge_in_service: bool | None = None
     edge_id = existing.get("edge_id")
+    is_lift_report = existing.get("issue_type") == "broken_lift"
 
     if edge_id:
         if new_status == "approved":
-            edge_updated = repository.set_edge_blocked(conn, edge_id, True)
-            edge_is_blocked = True
-        elif new_status == "resolved":
-            remaining_approved = repository.count_approved_reports_for_edge(
-                conn, edge_id
-            )
-            if remaining_approved == 0:
-                edge_updated = repository.set_edge_blocked(conn, edge_id, False)
-                edge_is_blocked = False
+            if is_lift_report:
+                edge_updated = repository.set_edge_in_service(conn, edge_id, False)
             else:
-                edge_is_blocked = True
-        else:
-            edge = repository.get_edge(conn, edge_id)
-            edge_is_blocked = bool(edge["is_blocked"]) if edge else None
+                edge_updated = repository.set_edge_blocked(conn, edge_id, True)
+        elif new_status == "resolved":
+            if is_lift_report:
+                remaining_lift = repository.count_approved_reports_for_edge(
+                    conn, edge_id, issue_type="broken_lift"
+                )
+                if remaining_lift == 0:
+                    edge_updated = repository.set_edge_in_service(conn, edge_id, True)
+            else:
+                remaining_block = repository.count_approved_reports_for_edge(
+                    conn, edge_id, exclude_issue_type="broken_lift"
+                )
+                if remaining_block == 0:
+                    edge_updated = repository.set_edge_blocked(conn, edge_id, False)
+
+        edge = repository.get_edge(conn, edge_id)
+        if edge is not None:
+            edge_is_blocked = bool(edge["is_blocked"])
+            edge_in_service = bool(edge["in_service"])
 
     conn.commit()
+
+    if edge_updated:
+        _notify_cognitive_graph_updated()
 
     return {
         "report": updated_report,
         "edge_updated": edge_updated,
         "edge_is_blocked": edge_is_blocked,
+        "edge_in_service": edge_in_service,
     }

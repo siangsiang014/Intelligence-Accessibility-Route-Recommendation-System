@@ -26,7 +26,13 @@ class Config:
     ADMIN_USERNAME: str = os.environ.get("ADMIN_USERNAME", "admin")
     ADMIN_PASSWORD: str = os.environ.get("ADMIN_PASSWORD", "admin123")
     MAX_SNAP_DISTANCE_M: float = float(os.environ.get("MAX_SNAP_DISTANCE_M", "100"))
-    DATA_STALE_DAYS: int = int(os.environ.get("DATA_STALE_DAYS", "180"))
+    DATA_STALE_DAYS: int = int(os.environ.get("DATA_STALE_DAYS", "183"))
+    DIFFICULT_SEGMENT_THRESHOLD: float = float(
+        os.environ.get("DIFFICULT_SEGMENT_THRESHOLD", "2.0")
+    )
+    STRAIGHT_LINE_REJECT_TOLERANCE_M: float = float(
+        os.environ.get("STRAIGHT_LINE_REJECT_TOLERANCE_M", "0.5")
+    )
 
     # Cookie security defaults for admin sessions
     SESSION_COOKIE_HTTPONLY: bool = True

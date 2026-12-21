@@ -18,22 +18,22 @@ MOBILITY_PROFILES = [
     {
         "id": "wheelchair",
         "label": "Wheelchair",
-        "description": "Step-free routes only; excludes stairs and avoids steep or narrow paths.",
+        "description": "Excludes stairs (R1), uncut kerbs (R2) and paths narrower than 0.815 m (R7); minimises steep slopes and rough surfaces.",
     },
     {
         "id": "crutch",
         "label": "Crutch / Elderly",
-        "description": "Minimises stairs, steep slopes, uneven surfaces and uncovered rain exposure.",
+        "description": "Avoids stairs, steep slopes, uneven surfaces and wet exposure through fuzzy difficulty scoring.",
     },
     {
         "id": "stroller",
         "label": "Stroller",
-        "description": "Prefers ramps, smooth surfaces and wide walkways; avoids stairs.",
+        "description": "Excludes stairs (R3) and uncut kerbs (R4); prefers wide, smooth and covered walkways.",
     },
     {
         "id": "pedestrian",
         "label": "Regular Pedestrian",
-        "description": "Allows stairs while preferring covered walkways during rain.",
+        "description": "Allows stairs while factoring steep gradients, poor surfaces and rain exposure into route difficulty.",
     },
 ]
 

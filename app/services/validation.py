@@ -12,6 +12,8 @@ VALID_ISSUE_TYPES: tuple[str, ...] = (
     "blocked",
     "stairs_unmarked",
     "broken_lift",
+    "uncut_kerb",
+    "narrow_path",
     "steep_slope",
     "surface_damage",
     "flooding",
@@ -47,18 +49,22 @@ def validate_route_request(payload: Any) -> dict[str, Any]:
         errors["start"] = "Starting location is required."
     if not destination:
         errors["destination"] = "Destination location is required."
-    if start and destination and start.upper() == destination.upper():
-        errors["destination"] = "Destination must differ from starting location."
 
     if profile not in VALID_PROFILES:
         errors["profile"] = f"Profile must be one of: {', '.join(VALID_PROFILES)}."
 
-    # Support both weather="raining"/"clear" and legacy boolean raining=True/False
+    # Support weather="raining"/"clear", rain=True/False (Design 3.4), and raining=True/False
     if "weather" in payload and payload["weather"] is not None:
         weather = str(payload["weather"]).strip().lower()
         if weather not in VALID_WEATHERS:
             errors["weather"] = f"Weather must be one of: {', '.join(VALID_WEATHERS)}."
-    elif "raining" in payload:
+    elif "rain" in payload and payload["rain"] is not None:
+        if not isinstance(payload["rain"], bool):
+            errors["rain"] = "Field 'rain' must be a boolean."
+            weather = "clear"
+        else:
+            weather = "raining" if payload["rain"] else "clear"
+    elif "raining" in payload and payload["raining"] is not None:
         if not isinstance(payload["raining"], bool):
             errors["raining"] = "Field 'raining' must be a boolean."
             weather = "clear"
@@ -68,6 +74,8 @@ def validate_route_request(payload: Any) -> dict[str, Any]:
         weather = "clear"
 
     raw_time = payload.get("query_time")
+    if raw_time is None:
+        raw_time = payload.get("time")
     if raw_time is None or str(raw_time).strip() == "":
         query_time = datetime.now().strftime("%H:%M")
     else:

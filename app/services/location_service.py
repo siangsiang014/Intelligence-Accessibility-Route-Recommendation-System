@@ -38,11 +38,15 @@ def get_selectable_locations(conn: sqlite3.Connection) -> list[dict[str, Any]]:
         facilities = None
         if building is not None:
             facilities = {
+                "entrance_node_ids": building.get("entrance_node_ids", ""),
+                "step_free_entrance_ids": building.get("step_free_entrance_ids", ""),
                 "lift_available": building["lift_available"],
                 "lift_open": building["lift_open"],
                 "lift_close": building["lift_close"],
                 "lift_days": building["lift_days"],
                 "ramp_locations": building["ramp_locations"],
+                "accessible_toilet": building.get("accessible_toilet", "unknown"),
+                "facilities": building.get("facilities", ""),
             }
 
         locations.append(
@@ -96,6 +100,7 @@ def get_pathways_geojson(conn: sqlite3.Connection) -> dict[str, Any]:
                     "edge_id": edge["edge_id"],
                     "from_node": edge["from_node"],
                     "to_node": edge["to_node"],
+                    "edge_type": edge.get("edge_type", "walkway"),
                     "distance_m": edge["distance_m"],
                     "stairs": edge["stairs"],
                     "stair_count": edge["stair_count"],
@@ -103,7 +108,10 @@ def get_pathways_geojson(conn: sqlite3.Connection) -> dict[str, Any]:
                     "slope_deg": edge["slope_deg"],
                     "width_m": edge["width_m"],
                     "surface": edge["surface"],
+                    "surface_score": edge.get("surface_score"),
+                    "kerb": edge.get("kerb", "unknown"),
                     "covered": edge["covered"],
+                    "slippery_when_wet": edge.get("slippery_when_wet", "unknown"),
                     "obstacles": edge["obstacles"],
                     "shared_with_vehicles": bool(edge["shared_with_vehicles"]),
                     "open_hours": edge["open_hours"],

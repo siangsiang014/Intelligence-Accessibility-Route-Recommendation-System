@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from datetime import datetime, timezone
 from typing import Any
@@ -26,7 +27,7 @@ def list_buildings(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 def get_building(conn: sqlite3.Connection, building_id: str) -> dict[str, Any] | None:
     row = conn.execute(
-        "SELECT * FROM buildings WHERE building_id = ?",
+        "SELECT * FROM buildings WHERE UPPER(building_id) = UPPER(?)",
         (building_id,),
     ).fetchone()
     return _row_to_dict(row)
@@ -37,18 +38,22 @@ def upsert_building(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
         """
         INSERT INTO buildings (
             building_id, name, description, entrance_node_ids,
-            lift_available, lift_open, lift_close, lift_days,
-            ramp_locations, source, observed_date, verification_status, notes
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            step_free_entrance_ids, lift_available, lift_open, lift_close,
+            lift_days, ramp_locations, accessible_toilet, facilities,
+            source, observed_date, verification_status, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(building_id) DO UPDATE SET
             name = excluded.name,
             description = excluded.description,
             entrance_node_ids = excluded.entrance_node_ids,
+            step_free_entrance_ids = excluded.step_free_entrance_ids,
             lift_available = excluded.lift_available,
             lift_open = excluded.lift_open,
             lift_close = excluded.lift_close,
             lift_days = excluded.lift_days,
             ramp_locations = excluded.ramp_locations,
+            accessible_toilet = excluded.accessible_toilet,
+            facilities = excluded.facilities,
             source = excluded.source,
             observed_date = excluded.observed_date,
             verification_status = excluded.verification_status,
@@ -59,11 +64,14 @@ def upsert_building(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
             data["name"],
             data.get("description", ""),
             data.get("entrance_node_ids", ""),
+            data.get("step_free_entrance_ids", ""),
             data.get("lift_available", "unknown"),
             data.get("lift_open"),
             data.get("lift_close"),
             data.get("lift_days", "daily"),
             data.get("ramp_locations", ""),
+            data.get("accessible_toilet", "unknown"),
+            data.get("facilities", ""),
             data.get("source", "field_survey"),
             data.get("observed_date"),
             data.get("verification_status", "unverified"),
@@ -89,10 +97,21 @@ def get_node(conn: sqlite3.Connection, node_id: str) -> dict[str, Any] | None:
     return _row_to_dict(row)
 
 
+def _split_id_list(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    return [part.strip() for part in re.split(r"[;,]", str(raw)) if part.strip()]
+
+
 def resolve_location_to_node(
     conn: sqlite3.Connection, identifier: str
 ) -> dict[str, Any] | None:
-    """Resolve either a node_id (e.g. N28A_ENT) or building_id (e.g. N28A)."""
+    """Resolve either a node_id (e.g. N28A_ENT) or building_id (e.g. N28A).
+
+    Per Design Section 3.1, when a building ID is selected, the first entrance
+    listed in the building frame (`entrance_node_ids`) is used as the start or
+    end node before falling back to node lookup by `building_id`.
+    """
     clean_id = identifier.strip()
     if not clean_id:
         return None
@@ -102,13 +121,23 @@ def resolve_location_to_node(
     if node is not None:
         return node
 
-    # Legacy alias: OSMAN -> OTHMAN
+    # Legacy alias: OSMAN <-> OTHMAN
     alias_candidates = [clean_id]
     if clean_id.upper() == "OSMAN":
         alias_candidates.append("OTHMAN")
     elif clean_id.upper() == "OTHMAN":
         alias_candidates.append("OSMAN")
 
+    # Building frame first-entrance resolution (Section 3.1)
+    for candidate in alias_candidates:
+        building = get_building(conn, candidate)
+        if building is not None:
+            for entrance_id in _split_id_list(building.get("entrance_node_ids")):
+                entrance_node = get_node(conn, entrance_id)
+                if entrance_node is not None:
+                    return entrance_node
+
+    # Fallback: match any node linked to that building_id
     for candidate in alias_candidates:
         row = conn.execute(
             """
@@ -163,7 +192,7 @@ def upsert_node(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Edges (Walkways)
+# Edges (Walkways, Ramps, Stairs, Bridges, Lifts)
 # ---------------------------------------------------------------------------
 
 def list_edges(
@@ -186,29 +215,80 @@ def get_edge(conn: sqlite3.Connection, edge_id: str) -> dict[str, Any] | None:
     return _row_to_dict(row)
 
 
+def get_paired_edge_ids(conn: sqlite3.Connection, edge_id: str) -> list[str]:
+    """Return existing edge_id plus its reverse counterpart (`_REV` / base) if present."""
+    candidates = [edge_id]
+    if edge_id.endswith("_REV"):
+        candidates.append(edge_id[:-4])
+    else:
+        candidates.append(f"{edge_id}_REV")
+
+    existing: list[str] = []
+    for cid in candidates:
+        if get_edge(conn, cid) is not None and cid not in existing:
+            existing.append(cid)
+    return existing
+
+
 def set_edge_blocked(
-    conn: sqlite3.Connection, edge_id: str, blocked: bool
+    conn: sqlite3.Connection,
+    edge_id: str,
+    blocked: bool,
+    *,
+    include_reverse: bool = True,
 ) -> bool:
-    cursor = conn.execute(
-        "UPDATE edges SET is_blocked = ? WHERE edge_id = ?",
-        (1 if blocked else 0, edge_id),
+    target_ids = (
+        get_paired_edge_ids(conn, edge_id) if include_reverse else [edge_id]
     )
-    return cursor.rowcount > 0
+    if not target_ids:
+        return False
+    updated = False
+    for eid in target_ids:
+        cursor = conn.execute(
+            "UPDATE edges SET is_blocked = ? WHERE edge_id = ?",
+            (1 if blocked else 0, eid),
+        )
+        updated = updated or (cursor.rowcount > 0)
+    return updated
+
+
+def set_edge_in_service(
+    conn: sqlite3.Connection,
+    edge_id: str,
+    in_service: bool,
+    *,
+    include_reverse: bool = True,
+) -> bool:
+    target_ids = (
+        get_paired_edge_ids(conn, edge_id) if include_reverse else [edge_id]
+    )
+    if not target_ids:
+        return False
+    updated = False
+    for eid in target_ids:
+        cursor = conn.execute(
+            "UPDATE edges SET in_service = ? WHERE edge_id = ?",
+            (1 if in_service else 0, eid),
+        )
+        updated = updated or (cursor.rowcount > 0)
+    return updated
 
 
 def upsert_edge(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
     conn.execute(
         """
         INSERT INTO edges (
-            edge_id, from_node, to_node, distance_m,
+            edge_id, from_node, to_node, edge_type, distance_m,
             stairs, stair_count, ramp, slope_deg, width_m,
-            surface, covered, obstacles, shared_with_vehicles,
+            surface, surface_score, kerb, covered, slippery_when_wet,
+            obstacles, shared_with_vehicles,
             open_hours, in_service, is_blocked,
             source, osm_ref, observed_date, verification_status, surveyor, notes
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(edge_id) DO UPDATE SET
             from_node = excluded.from_node,
             to_node = excluded.to_node,
+            edge_type = excluded.edge_type,
             distance_m = excluded.distance_m,
             stairs = excluded.stairs,
             stair_count = excluded.stair_count,
@@ -216,7 +296,10 @@ def upsert_edge(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
             slope_deg = excluded.slope_deg,
             width_m = excluded.width_m,
             surface = excluded.surface,
+            surface_score = excluded.surface_score,
+            kerb = excluded.kerb,
             covered = excluded.covered,
+            slippery_when_wet = excluded.slippery_when_wet,
             obstacles = excluded.obstacles,
             shared_with_vehicles = excluded.shared_with_vehicles,
             open_hours = excluded.open_hours,
@@ -233,6 +316,7 @@ def upsert_edge(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
             data["edge_id"],
             data["from_node"],
             data["to_node"],
+            data.get("edge_type", "walkway"),
             float(data["distance_m"]),
             data.get("stairs", "unknown"),
             data.get("stair_count"),
@@ -240,7 +324,10 @@ def upsert_edge(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
             data.get("slope_deg"),
             data.get("width_m"),
             data.get("surface", "unknown"),
+            data.get("surface_score"),
+            data.get("kerb", "unknown"),
             data.get("covered", "unknown"),
+            data.get("slippery_when_wet", "unknown"),
             data.get("obstacles"),
             int(bool(data.get("shared_with_vehicles", False))),
             data.get("open_hours"),
@@ -333,11 +420,32 @@ def update_report_status(
     return get_report(conn, report_id)
 
 
-def count_approved_reports_for_edge(conn: sqlite3.Connection, edge_id: str) -> int:
-    row = conn.execute(
-        "SELECT COUNT(*) AS cnt FROM reports WHERE edge_id = ? AND status = 'approved'",
-        (edge_id,),
-    ).fetchone()
+def count_approved_reports_for_edge(
+    conn: sqlite3.Connection,
+    edge_id: str,
+    *,
+    issue_type: str | None = None,
+    exclude_issue_type: str | None = None,
+    include_reverse: bool = True,
+) -> int:
+    target_ids = (
+        get_paired_edge_ids(conn, edge_id) if include_reverse else [edge_id]
+    )
+    if not target_ids:
+        target_ids = [edge_id]
+
+    placeholders = ", ".join("?" for _ in target_ids)
+    params: list[Any] = list(target_ids)
+    sql = f"SELECT COUNT(*) AS cnt FROM reports WHERE edge_id IN ({placeholders}) AND status = 'approved'"
+
+    if issue_type is not None:
+        sql += " AND issue_type = ?"
+        params.append(issue_type)
+    if exclude_issue_type is not None:
+        sql += " AND issue_type != ?"
+        params.append(exclude_issue_type)
+
+    row = conn.execute(sql, params).fetchone()
     return int(row["cnt"])
 
 
