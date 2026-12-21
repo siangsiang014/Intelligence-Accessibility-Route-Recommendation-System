@@ -187,6 +187,35 @@ def test_unknown_width_never_blocks():
 
 
 # ---------------------------------------------------------------------------
+# R8: wheelchair slope above 8 deg removes the edge
+# ---------------------------------------------------------------------------
+
+def test_r8_wheelchair_excludes_slope_above_8_deg():
+    edge = _edge(slope_deg=8.5)
+    assert rule_engine.check_edge(edge, "wheelchair", "12:00") == (
+        False,
+        "slope_too_steep",
+    )
+    # Exactly 8 deg passes (strictly above).
+    edge_ok = _edge(slope_deg=8.0)
+    assert rule_engine.check_edge(edge_ok, "wheelchair", "12:00") == (True, None)
+
+
+def test_r8_not_applied_to_other_profiles():
+    edge = _edge(slope_deg=8.5)
+    for profile in ("crutch", "stroller", "pedestrian"):
+        assert rule_engine.check_edge(edge, profile, "12:00") == (True, None)
+
+
+def test_r8_missing_slope_warns_but_never_blocks():
+    edge = _edge(slope_deg=None)
+    for profile in ("wheelchair", "crutch", "stroller", "pedestrian"):
+        allowed, reason = rule_engine.check_edge(edge, profile, "12:00")
+        assert allowed is True
+        assert reason == "unknown_slope"
+
+
+# ---------------------------------------------------------------------------
 # Disputed verification status
 # ---------------------------------------------------------------------------
 
@@ -256,8 +285,7 @@ def test_crutch_is_the_only_profile_with_steps_input():
 # ---------------------------------------------------------------------------
 
 def test_filter_edges_partitions_reasons_and_keeps_order():
-    # Slope is fuzzy-only in Table 3.2 (no hard slope rule), so E_STEEP
-    # stays usable and is penalised by the difficulty factor instead.
+    # E_STEEP (12 deg) now trips R8 for wheelchair; other profiles keep it.
     edges = [
         _edge(edge_id="E_OK"),
         _edge(edge_id="E_BLOCKED", is_blocked=1),
@@ -265,8 +293,13 @@ def test_filter_edges_partitions_reasons_and_keeps_order():
         _edge(edge_id="E_STEEP", slope_deg=12.0),
     ]
     usable, reasons = rule_engine.filter_edges(edges, "wheelchair", "12:00")
-    assert [e["edge_id"] for e in usable] == ["E_OK", "E_STEEP"]
-    assert reasons == {"edge_blocked", "stairs_excluded"}
+    assert [e["edge_id"] for e in usable] == ["E_OK"]
+    assert reasons == {"edge_blocked", "stairs_excluded", "slope_too_steep"}
+
+    # Pedestrian has no R8 and no R1: steep and stairs edges stay usable.
+    usable_p, reasons_p = rule_engine.filter_edges(edges, "pedestrian", "12:00")
+    assert [e["edge_id"] for e in usable_p] == ["E_OK", "E_STAIRS", "E_STEEP"]
+    assert "slope_too_steep" not in reasons_p
 
 
 def test_filter_edges_warnings_are_not_blocking_reasons():

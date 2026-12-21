@@ -242,8 +242,125 @@ def test_missing_width_and_steps_use_cautious_defaults():
 
 
 # ---------------------------------------------------------------------------
-# Determinism / caching
+# Rule-base totality: a grid sweep proves at least one rule always fires
+# (the "raise if no rule fires" behaviour must never trigger on real input).
+# Firing strengths are computed directly from the MFs (min for AND, max
+# over rules) with numpy instead of full inference, and the grid values
+# are the MF breakpoints plus midpoints between them, so every region is
+# covered without a dense grid.
 # ---------------------------------------------------------------------------
+
+def _mf_value(variable, label: str, x: float) -> float:
+    """Membership of crisp x in variable[label] (interp on its MF)."""
+    import numpy as np
+    return float(np.interp(x, variable.universe, variable[label].mf))
+
+
+def _grid_from_variable(variable) -> list[float]:
+    """Breakpoints of all terms plus midpoints between consecutive ones.
+
+    Breakpoints come from the trimf/trapmf parameter tuples recorded in
+    membership_functions.VARIABLE_BREAKPOINTS (falling back to the
+    universe bounds); the engine clamps inputs strictly inside the
+    universe, so the exact bounds are excluded.
+    """
+    from app.cognitive.membership_functions import VARIABLE_BREAKPOINTS
+
+    bps: set[float] = {float(variable.universe[0]), float(variable.universe[-1])}
+    for term_params in VARIABLE_BREAKPOINTS.get(variable.label, {}).values():
+        bps.update(float(b) for b in term_params)
+    ordered = sorted(bps)
+    values = ordered + [(a + b) / 2.0 for a, b in zip(ordered, ordered[1:])]
+    lo, hi = float(variable.universe[0]), float(variable.universe[-1])
+    return [v for v in values if lo < v < hi]
+
+
+def test_grid_sweep_always_fires_at_least_one_rule():
+    from app.cognitive import membership_functions as mf
+    from app.cognitive.mobility_profiles import MOBILITY_PROFILES
+
+    checked = 0
+    for profile in MOBILITY_PROFILES.values():
+        fp = profile.fuzzy_params
+        variables = mf.build_variables(
+            fp.slope_a, fp.slope_b, fp.width_w,
+            with_steps=profile.has_steps_input,
+        )
+        slope, width = variables["slope"], variables["width"]
+        surface, exposure = variables["surface"], variables["exposure"]
+        steps = variables.get("steps")
+
+        slope_vals = _grid_from_variable(slope)
+        width_vals = _grid_from_variable(width)
+        surface_vals = _grid_from_variable(surface)
+        exposure_vals = _grid_from_variable(exposure)
+        steps_vals = _grid_from_variable(steps) if steps is not None else [None]
+
+        for s in slope_vals:
+            for w in width_vals:
+                for sf in surface_vals:
+                    for ex in exposure_vals:
+                        for st in steps_vals:
+                            m = {
+                                "slope": {lab: _mf_value(slope, lab, s) for lab in slope.terms},
+                                "width": {lab: _mf_value(width, lab, w) for lab in width.terms},
+                                "surface": {lab: _mf_value(surface, lab, sf) for lab in surface.terms},
+                                "exposure": {lab: _mf_value(exposure, lab, ex) for lab in exposure.terms},
+                            }
+                            has_steps = steps is not None
+                            if has_steps:
+                                m["steps"] = {
+                                    lab: _mf_value(steps, lab, st) for lab in steps.terms
+                                }
+
+                            # Firing strength of each F1-F12 rule: min over
+                            # the terms in its antecedent (AND), including
+                            # the NOT in F2 (1 - membership of "poor").
+                            poor = m["surface"]["poor"]
+                            none_steps = m["steps"]["none"] if has_steps else 1.0
+                            firing = [
+                                # F1
+                                min(m["slope"]["flat"], m["surface"]["good"],
+                                    m["width"]["adequate"], m["exposure"]["low"],
+                                    none_steps),
+                                # F2: moderate AND adequate AND surface NOT poor
+                                min(m["slope"]["moderate"], m["width"]["adequate"],
+                                    1.0 - poor),
+                                # F3
+                                m["slope"]["steep"],
+                                # F4
+                                min(m["slope"]["steep"], poor),
+                                # F5
+                                m["width"]["narrow"],
+                                # F6
+                                poor,
+                                # F7
+                                min(m["exposure"]["high"], m["surface"]["fair"]),
+                                # F8
+                                min(m["exposure"]["high"], m["slope"]["steep"]),
+                                # F9 (crutch/elderly only)
+                                m["steps"]["few"] if has_steps else 0.0,
+                                # F10 (crutch/elderly only)
+                                m["steps"]["many"] if has_steps else 0.0,
+                                # F11
+                                min(m["slope"]["flat"], m["surface"]["fair"],
+                                    m["width"]["adequate"], none_steps),
+                                # F12
+                                min(m["exposure"]["high"], m["surface"]["good"],
+                                    m["slope"]["flat"], m["width"]["adequate"],
+                                    none_steps),
+                            ]
+                            best = max(firing)
+                            assert best > 0.0, (
+                                f"{profile.profile_id}: no rule fires at "
+                                f"slope={s} width={w} surface={sf} "
+                                f"exposure={ex} steps={st}"
+                            )
+                            checked += 1
+
+    # Breakpoints + midpoints across 5 inputs for 4 profiles: a few
+    # thousand points, each a handful of numpy interps — fast.
+    assert checked > 5_000
 
 def test_factor_is_deterministic():
     edge = _edge(slope_deg=5.0, width_m=1.1, surface="tiles")

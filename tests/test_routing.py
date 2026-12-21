@@ -94,53 +94,17 @@ def test_pedestrian_raining_uses_covered_bridge_route(sample_client):
 
 
 # ---------------------------------------------------------------------------
-# Scenario 3: wheelchair, clear -> reachable via the road (Design Table 3.2
-# has NO hard slope rule: slope is handled purely by the fuzzy difficulty
-# factor, so the 12-deg road edge is heavily penalised but never excluded).
-# The earlier "unreachable + slope_too_steep" expectation came from the
-# pre-report engine that had a hard 10-deg slope limit — removed to match
-# the report. R1 (stairs), R6 (broken lift E7) and R2 still remove the
-# alternatives, so the road edge is the only usable first hop.
+# Scenario 3: wheelchair, clear -> unreachable. R8 (wheelchair slope > 8
+# deg) removes the 12-deg road edge E2; R1 removes the stairs edges
+# (E1, E6); R6 removes the broken lift (E7). Nothing remains.
 # ---------------------------------------------------------------------------
 
-def test_wheelchair_clear_uses_only_step_free_route(sample_client):
-    body = _route(sample_client, "wheelchair", "clear")
-    assert body["reachable"] is True
-    # E1 (stairs, R1), E4/E5/E6-route (E6 stairs, R1), E7 (broken lift, R6)
-    # are all excluded; the road edge E2 is the only usable first hop.
-    assert body["node_ids"] == ["N28_ENT", "PARK_N28", "N28A_ENT"]
-    assert body["edge_ids"] == ["E2", "E3"]
-    assert body["step_free"] is True
-    # The 12-deg road scores very hard for wheelchair (steep starts at 5 deg).
-    assert body["difficult_segments"] >= 1
-
-
-def test_wheelchair_unreachable_when_all_alternatives_blocked(sample_app, sample_client):
-    """R1/R5/R6 still produce an unreachable verdict when nothing is left.
-
-    Break the road edge too: then every N28_ENT -> PARK_N28 edge is gone
-    (stairs + blocked) and the destination must become unreachable with
-    the expected reason codes.
-    """
-    from app.database import repository
-    from app.database.connection import connect_db
-
-    conn = connect_db(sample_app.config["DATABASE_PATH"])
-    try:
-        for edge_id in ("E2", "E2_REV"):
-            e = repository.get_edge(conn, edge_id)
-            if e is not None:
-                e["is_blocked"] = 1  # R5
-                repository.upsert_edge(conn, e)
-        conn.commit()
-    finally:
-        conn.close()
-
+def test_wheelchair_clear_unreachable_with_reasons(sample_client):
     body = _route(sample_client, "wheelchair", "clear")
     assert body["reachable"] is False
-    assert "edge_blocked" in body["blocking_reasons"]
-    assert "stairs_excluded" in body["blocking_reasons"]
     assert "facility_out_of_service" in body["blocking_reasons"]
+    assert "slope_too_steep" in body["blocking_reasons"]
+    assert "stairs_excluded" in body["blocking_reasons"]
     assert body["blocking_reasons"] == sorted(body["blocking_reasons"])
     assert body["nearest_reachable_node"] is not None
 
@@ -175,21 +139,7 @@ def test_reachable_response_shape(sample_client):
     assert body["baseline_comparison"]["shortest_distance_m"] == 135.0
 
 
-def test_unreachable_response_shape(sample_app, sample_client):
-    from app.database import repository
-    from app.database.connection import connect_db
-
-    conn = connect_db(sample_app.config["DATABASE_PATH"])
-    try:
-        for edge_id in ("E2", "E2_REV"):
-            e = repository.get_edge(conn, edge_id)
-            if e is not None:
-                e["is_blocked"] = 1
-                repository.upsert_edge(conn, e)
-        conn.commit()
-    finally:
-        conn.close()
-
+def test_unreachable_response_shape(sample_client):
     body = _route(sample_client, "wheelchair", "clear")
     assert body["reachable"] is False
     assert body["explanation"] == str(body["explanation"])

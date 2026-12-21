@@ -25,6 +25,10 @@ import numpy as np
 import skfuzzy as fuzz
 from skfuzzy import control as ctrl
 
+#: MF breakpoints per variable label and term, recorded by _term for
+#: tests that sweep the exact breakpoint grid.
+VARIABLE_BREAKPOINTS: dict[str, dict[str, tuple[float, ...]]] = {}
+
 # Report Section 3.3: surface scores 1/3/6/9 (good/fair/poor).
 SURFACE_SCORE_GOOD = 1.0
 SURFACE_SCORE_FAIR = 3.0
@@ -92,11 +96,18 @@ def exposure_score(edge: dict[str, Any], weather: str) -> float:
 
 
 def _term(variable, label: str, params: tuple[float, ...]):
-    """Attach a trimf (3 params) or trapmf (4 params) term to a variable."""
+    """Attach a trimf (3 params) or trapmf (4 params) term to a variable.
+
+    The trimf/trapmf breakpoints are also recorded in
+    ``VARIABLE_BREAKPOINTS[variable.label][label]`` so tests can sweep
+    exactly the MF breakpoints (plus midpoints) without re-deriving them
+    from the sampled membership arrays.
+    """
     if len(params) == 3:
         variable[label] = fuzz.trimf(variable.universe, list(params))
     else:
         variable[label] = fuzz.trapmf(variable.universe, list(params))
+    VARIABLE_BREAKPOINTS.setdefault(variable.label, {})[label] = tuple(params)
 
 
 def build_variables(
@@ -128,11 +139,12 @@ def build_variables(
 
     # Width: w is the narrow limit — below w is narrow, above w adequate.
     # The two MFs cross within a small overlap band just above w so every
-    # width keeps nonzero membership.
+    # width keeps nonzero membership; the adequate shoulder extends past
+    # the universe max so float overshoot never zeroes it at the edge.
     width_overlap = 0.1
     width = ctrl.Antecedent(WIDTH_UNIVERSE, "width")
     _term(width, "narrow", (0.3, 0.3, width_w, width_w + width_overlap))
-    _term(width, "adequate", (width_w, width_w + width_overlap, 3.0, 3.0))
+    _term(width, "adequate", (width_w, width_w + width_overlap, 3.2, 3.2))
 
     surface = ctrl.Antecedent(SURFACE_UNIVERSE, "surface")
     _term(surface, "good", (0.0, 0.0, 3.0))
@@ -152,7 +164,7 @@ def build_variables(
 
     if with_steps:
         steps = ctrl.Antecedent(STEPS_UNIVERSE, "steps")
-        _term(steps, "none", (0.0, 0.0, 1.0))
+        _term(steps, "none", (0.0, 0.0, 2.0))
         _term(steps, "few", (1.0, 5.0, 8.0))
         _term(steps, "many", (6.0, 12.0, 25.0, 25.0))
         variables["steps"] = steps

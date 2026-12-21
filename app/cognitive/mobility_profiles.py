@@ -40,6 +40,8 @@ class MobilityProfile:
         exclude_uncut_kerb: True for wheelchair (R2) and stroller (R4).
         min_width_m: Hard minimum clear width; R7 uses 0.815 m for
             wheelchair. None means no hard width limit.
+        max_slope_deg: Hard maximum slope; R8 uses 8 deg for wheelchair.
+            None means no hard slope limit.
         allow_disputed: Disputed edges blocked for wheelchair, allowed
             with a warning for others.
         has_steps_input: True for crutch/elderly — the only profile whose
@@ -51,6 +53,7 @@ class MobilityProfile:
     exclude_steps: bool
     exclude_uncut_kerb: bool
     min_width_m: float | None
+    max_slope_deg: float | None
     allow_disputed: bool
     has_steps_input: bool
     fuzzy_params: Any = None
@@ -80,6 +83,7 @@ WHEELCHAIR = MobilityProfile(
     exclude_steps=True,
     exclude_uncut_kerb=True,
     min_width_m=WHEELCHAIR_MIN_WIDTH_M,
+    max_slope_deg=8.0,
     allow_disputed=False,
     has_steps_input=False,
     fuzzy_params=FuzzyParams(slope_a=3.0, slope_b=5.0, width_w=0.9, default_slope_deg=4.0),
@@ -87,6 +91,7 @@ WHEELCHAIR = MobilityProfile(
 
 CRUTCH = MobilityProfile(
     profile_id="crutch",
+    max_slope_deg=None,
     exclude_steps=False,
     exclude_uncut_kerb=False,
     min_width_m=None,
@@ -97,6 +102,7 @@ CRUTCH = MobilityProfile(
 
 STROLLER = MobilityProfile(
     profile_id="stroller",
+    max_slope_deg=None,
     exclude_steps=True,
     exclude_uncut_kerb=True,
     min_width_m=None,
@@ -107,6 +113,7 @@ STROLLER = MobilityProfile(
 
 PEDESTRIAN = MobilityProfile(
     profile_id="pedestrian",
+    max_slope_deg=None,
     exclude_steps=False,
     exclude_uncut_kerb=False,
     min_width_m=None,

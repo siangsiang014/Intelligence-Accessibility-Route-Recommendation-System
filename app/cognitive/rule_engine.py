@@ -10,7 +10,7 @@ R3  stroller steps > 0                  -> "stairs_excluded"
 R2  wheelchair uncut kerb               -> "uncut_kerb_excluded"
 R4  stroller uncut kerb                 -> "uncut_kerb_excluded"
 R7  wheelchair width < 0.815 m          -> "width_too_narrow"
-    wheelchair unknown stairs           -> "unknown_stairs_excluded"
+R8  wheelchair slope > 8 deg            -> "slope_too_steep"
     wheelchair disputed data            -> "disputed_data"
 
 Edges that pass but carry unknown-stairs or disputed data remain usable
@@ -32,7 +32,9 @@ from app.cognitive.mobility_profiles import MobilityProfile, get_profile
 REASON_DISPUTED = "disputed_data"
 
 #: Reason codes that are warnings: the edge stays usable.
-WARNING_CODES: frozenset[str] = frozenset({"unknown_stairs", REASON_DISPUTED})
+WARNING_CODES: frozenset[str] = frozenset(
+    {"unknown_stairs", "unknown_slope", REASON_DISPUTED}
+)
 
 
 def _parse_hhmm(value: str) -> int | None:
@@ -125,9 +127,21 @@ def check_edge(
     ):
         return False, "width_too_narrow"
 
+    # R8: wheelchair slope above 8 deg removes the edge. Missing slope
+    # never triggers R8 (warning only, handled in the data-trust block).
+    slope = edge.get("slope_deg")
+    if (
+        profile.max_slope_deg is not None
+        and slope is not None
+        and float(slope) > profile.max_slope_deg
+    ):
+        return False, "slope_too_steep"
+
     # Data trust: unknown stairs warn; disputed data blocked for wheelchair
     if stairs == "unknown":
         return True, "unknown_stairs"
+    if slope is None:
+        return True, "unknown_slope"
     if edge.get("verification_status") == "disputed":
         if not profile.allow_disputed:
             return False, REASON_DISPUTED
