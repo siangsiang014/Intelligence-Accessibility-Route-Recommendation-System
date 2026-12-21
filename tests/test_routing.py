@@ -146,3 +146,138 @@ def test_unreachable_response_shape(sample_client):
     assert isinstance(body["warnings"], list)
     assert isinstance(body["blocking_reasons"], list)
     assert "response_time_ms" in body
+
+
+# ---------------------------------------------------------------------------
+# Lift backup route (Design report Section 3.4 step 5) on a hand-made graph.
+# A is a level-1 entrance, B a level-2 junction: a short lift edge and a
+# longer ramp detour connect them to the destination C.
+# ---------------------------------------------------------------------------
+
+_LIFT_GRAPH = {
+    "meta": {"edges_are": "bidirectional", "created": "2026-12-17"},
+    "nodes": [
+        {"id": "A_ENT", "name": "A entrance", "type": "entrance", "building": "A",
+         "level": 1, "lat": 1.5600, "lon": 103.6380, "coords": "measured"},
+        {"id": "B_L2", "name": "A level 2 junction", "type": "junction", "building": "A",
+         "level": 2, "lat": 1.5601, "lon": 103.6381, "coords": "approximate"},
+        {"id": "A_RAMP", "name": "A ramp junction", "type": "junction", "building": "A",
+         "level": 0, "lat": 1.56005, "lon": 103.6379, "coords": "approximate"},
+        {"id": "C_ENT", "name": "C entrance", "type": "entrance", "building": "C",
+         "level": 1, "lat": 1.5602, "lon": 103.6382, "coords": "measured"},
+    ],
+    "edges": [
+        {"id": "L_LIFT", "from": "A_ENT", "to": "B_L2", "distance_m": 30,
+         "type": "lift", "stairs": False, "steps": 0, "ramp": False,
+         "slope_deg": 0.0, "width_m": 1.5, "surface": "smooth",
+         "covered": True, "in_service": True, "verified": True},
+        {"id": "R1", "from": "A_ENT", "to": "A_RAMP", "distance_m": 60,
+         "type": "ramp", "stairs": False, "steps": 0, "ramp": True,
+         "slope_deg": 6.0, "width_m": 1.8, "surface": "smooth",
+         "covered": True, "in_service": True, "verified": True},
+        {"id": "R2", "from": "A_RAMP", "to": "B_L2", "distance_m": 60,
+         "type": "ramp", "stairs": False, "steps": 0, "ramp": True,
+         "slope_deg": 6.0, "width_m": 1.8, "surface": "smooth",
+         "covered": True, "in_service": True, "verified": True},
+        {"id": "C_WALK", "from": "B_L2", "to": "C_ENT", "distance_m": 40,
+         "type": "corridor", "stairs": False, "steps": 0, "ramp": False,
+         "slope_deg": 0.0, "width_m": 2.0, "surface": "smooth",
+         "covered": True, "in_service": True, "verified": True},
+    ],
+}
+
+
+@pytest.fixture()
+def lift_app(tmp_path: Path):
+    import json
+
+    graph_file = tmp_path / "lift_graph.json"
+    graph_file.write_text(json.dumps(_LIFT_GRAPH), encoding="utf-8")
+    db_file = tmp_path / "lift_iars.db"
+    conn = connect_db(db_file)
+    try:
+        apply_schema(conn)
+        import_sample_json(conn, graph_file)
+    finally:
+        conn.close()
+    return create_app(
+        {
+            "TESTING": True,
+            "SECRET_KEY": TestConfig.SECRET_KEY,
+            "DATABASE_PATH": str(db_file),
+            "ADMIN_USERNAME": "admin",
+            "ADMIN_PASSWORD": "secret-password",
+            "MAX_SNAP_DISTANCE_M": 100.0,
+            "DATA_STALE_DAYS": 183,
+        }
+    )
+
+
+@pytest.fixture()
+def lift_client(lift_app):
+    return lift_app.test_client()
+
+
+def test_lift_route_gets_lift_free_backup(lift_client):
+    """Route over the lift: primary uses the lift, alternative is lift-free."""
+    body = lift_client.post(
+        "/api/route",
+        json={
+            "start": "A_ENT",
+            "destination": "C_ENT",
+            "profile": "wheelchair",
+            "weather": "clear",
+            "query_time": "10:00",
+        },
+    ).get_json()
+    assert body["engine"] == "cognitive_astar"
+    assert body["reachable"] is True
+    assert body["uses_lift"] is True
+    assert body["edge_ids"] == ["L_LIFT", "C_WALK"]
+    assert body["distance_m"] == 70.0
+    # Lift-free backup is offered as the alternative route.
+    alt = body["alternative_route"]
+    assert alt is not None
+    assert alt["reachable"] is True
+    assert alt["uses_lift"] is False
+    assert alt["edge_ids"] == ["R1", "R2", "C_WALK"]
+    assert alt["distance_m"] == 160.0
+    assert any("lift" in w.lower() for w in body["warnings"])
+
+
+def test_pending_lift_report_promotes_backup_first(lift_client):
+    """Pending unverified broken-lift report: backup becomes primary."""
+    submit = lift_client.post(
+        "/api/reports",
+        json={
+            "edge_id": "L_LIFT",
+            "location_label": "A lift",
+            "issue_type": "broken_lift",
+            "description": "Lift stuck between floors.",
+            "is_temporary": True,
+        },
+    )
+    assert submit.status_code == 201
+
+    body = lift_client.post(
+        "/api/route",
+        json={
+            "start": "A_ENT",
+            "destination": "C_ENT",
+            "profile": "wheelchair",
+            "weather": "clear",
+            "query_time": "10:00",
+        },
+    ).get_json()
+    assert body["engine"] == "cognitive_astar"
+    assert body["reachable"] is True
+    # Backup ramp route is now primary and lift-free.
+    assert body["uses_lift"] is False
+    assert body["edge_ids"] == ["R1", "R2", "C_WALK"]
+    assert body["distance_m"] == 160.0
+    # The lift route moved to the alternative slot.
+    alt = body["alternative_route"]
+    assert alt is not None
+    assert alt["uses_lift"] is True
+    assert alt["edge_ids"] == ["L_LIFT", "C_WALK"]
+    assert any("pending" in w.lower() and "L_LIFT" in w for w in body["warnings"])
