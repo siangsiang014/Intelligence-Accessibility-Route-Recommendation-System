@@ -3,29 +3,33 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>UTM IARS Field Survey Map (36 Filtered Edges)</title>
+<title>UTM IARS Field Survey Reference Map</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
 <style>
-  html, body, #map { height: 100%; margin: 0; font-family: system-ui, -apple-system, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  #map { position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100vw; height: 100vh; background: #e2e8f0; }
   .panel {
     position: fixed; top: 12px; left: 12px; z-index: 1000;
     background: rgba(255,255,255,0.96); padding: 12px 14px; border-radius: 10px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.18); max-width: 290px; font-size: 13px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.2); width: min(320px, calc(100vw - 24px)); font-size: 13px;
   }
   .panel h3 { margin: 0 0 8px; font-size: 15px; color: #76243c; }
-  .row { display: flex; gap: 6px; margin-bottom: 8px; }
-  input[type="text"] {
-    flex: 1; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;
+  .row { display: flex; gap: 6px; margin-bottom: 7px; align-items: center; }
+  input[type="text"], select {
+    flex: 1; width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; background: #fff;
   }
   button {
     padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer;
-    background: #76243c; color: #fff; font-size: 12px; font-weight: 600;
+    background: #76243c; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap;
   }
   button.secondary { background: #334155; }
+  button.ghost { background: #e2e8f0; color: #1e293b; }
   .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; font-size: 11px; color: #334155; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
   .edge-label {
-    background: rgba(15, 23, 42, 0.85); color: #fff; border: none; border-radius: 4px;
+    background: rgba(15, 23, 42, 0.86); color: #fff; border: none; border-radius: 4px;
     padding: 1px 4px; font-size: 10px; font-weight: 700; box-shadow: none;
   }
   .lm-label {
@@ -37,41 +41,57 @@
 <body>
 <div id="map"></div>
 <div class="panel">
-  <h3>UTM 实地调研对照地图</h3>
+  <h3>UTM Field Survey Map</h3>
   <div class="row">
-    <input id="search" type="text" placeholder="搜边号如 E012 或 OSM_E012" />
-    <button id="btn-find">定位</button>
+    <input id="search" type="text" list="search-list" placeholder="Search e.g. E001, N28A, Osman..." />
+    <datalist id="search-list"></datalist>
+    <button id="btn-find" type="button">Search</button>
   </div>
   <div class="row">
-    <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
-      <input id="toggle-labels" type="checkbox" checked /> 显示编号
+    <select id="quick-select" aria-label="Quick jump to landmark or edge">
+      <option value="">-- Quick jump to edge / building --</option>
+    </select>
+    <button id="btn-reset" type="button" class="ghost">Reset</button>
+  </div>
+  <div class="row">
+    <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+      <input id="toggle-labels" type="checkbox" checked /> Show IDs
     </label>
-    <button id="btn-gps" class="secondary" style="margin-left:auto;">定位我的位置</button>
+    <button id="btn-gps" type="button" class="secondary" style="margin-left:auto;">My GPS</button>
   </div>
-  <div id="status" style="color:#475569;font-size:12px;">共 36 条路、41 个节点、5 个地标。点任意线段查看详情。</div>
+  <div id="status" style="color:#475569;font-size:12px;">Loading map library...</div>
   <div class="legend">
     <span><i class="dot" style="background:#0f766e"></i>footway/path</span>
-    <span><i class="dot" style="background:#d97706"></i>service</span>
+    <span><i class="dot" style="background:#d97706"></i>service road</span>
     <span><i class="dot" style="background:#dc2626"></i>steps</span>
-    <span><i class="dot" style="background:#76243c"></i>地标</span>
+    <span><i class="dot" style="background:#76243c"></i>landmark</span>
   </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const LANDMARKS = [{"id": "N28A", "name": "N28A (Faculty of Computing)", "lat": 1.564727, "lon": 103.637297}, {"id": "N28", "name": "N28 (Faculty of Computing)", "lat": 1.563941, "lon": 103.638064}, {"id": "N24", "name": "N24", "lat": 1.562968, "lon": 103.639172}, {"id": "OSMAN", "name": "Nasi Kandar Osman", "lat": 1.562668, "lon": 103.639947}, {"id": "UTM_DIGITAL", "name": "UTM Digital (D07 CICT)", "lat": 1.562515, "lon": 103.638907}];
-const EDGES = [{"edge_id": "OSM_E001", "short_id": "E001", "from_node": "OSM1471623484", "to_node": "OSM1471623492", "distance_m": 60.7, "osm_ref": "way/133689559", "notes": "OSM highway=service", "coords": [[1.5624751, 103.6396922], [1.5619654, 103.6395352]]}, {"edge_id": "OSM_E002", "short_id": "E002", "from_node": "OSM1471623492", "to_node": "OSM6012455801", "distance_m": 29.2, "osm_ref": "way/133689559", "notes": "OSM highway=service", "coords": [[1.5619654, 103.6395352], [1.5619505, 103.6397973]]}, {"edge_id": "OSM_E038", "short_id": "E038", "from_node": "OSM6012455678", "to_node": "OSM4440249119", "distance_m": 30.0, "osm_ref": "way/446796758", "notes": "OSM highway=service", "coords": [[1.5632342, 103.6376485], [1.5634296, 103.6378179]]}, {"edge_id": "OSM_E039", "short_id": "E039", "from_node": "OSM4440249119", "to_node": "OSM5531326478", "distance_m": 19.3, "osm_ref": "way/446796758", "notes": "OSM highway=service", "coords": [[1.5634296, 103.6378179], [1.5634851, 103.6379821]]}, {"edge_id": "OSM_E040", "short_id": "E040", "from_node": "OSM5531326478", "to_node": "OSM8556744205", "distance_m": 52.8, "osm_ref": "way/446796758", "notes": "OSM highway=service", "coords": [[1.5634851, 103.6379821], [1.5639139, 103.6380804]]}, {"edge_id": "OSM_E041", "short_id": "E041", "from_node": "OSM7842148985", "to_node": "OSM4440244778", "distance_m": 15.5, "osm_ref": "way/446796760", "notes": "OSM highway=footway", "coords": [[1.5645605, 103.6376276], [1.5647, 103.6376266]]}, {"edge_id": "OSM_E044", "short_id": "E044", "from_node": "OSM2174732064", "to_node": "OSM6012455594", "distance_m": 18.9, "osm_ref": "way/449447642", "notes": "OSM highway=service", "coords": [[1.5629873, 103.6386618], [1.5628236, 103.638627]]}, {"edge_id": "OSM_E045", "short_id": "E045", "from_node": "OSM6012455594", "to_node": "OSM12295143387", "distance_m": 5.0, "osm_ref": "way/449447642", "notes": "OSM highway=service", "coords": [[1.5628236, 103.638627], [1.5627789, 103.6386308]]}, {"edge_id": "OSM_E049", "short_id": "E049", "from_node": "OSM4440249120", "to_node": "OSM6431086363", "distance_m": 75.7, "osm_ref": "way/576818906", "notes": "OSM highway=service", "coords": [[1.5641545, 103.6373925], [1.5646705, 103.6376061]]}, {"edge_id": "OSM_E051", "short_id": "E051", "from_node": "OSM6012455620", "to_node": "OSM2174732064", "distance_m": 103.7, "osm_ref": "way/637830617", "notes": "OSM highway=service", "coords": [[1.562787, 103.6395384], [1.5629873, 103.6386618]]}, {"edge_id": "OSM_E052", "short_id": "E052", "from_node": "OSM2174732064", "to_node": "OSM6027240766", "distance_m": 12.4, "osm_ref": "way/637830618", "notes": "OSM highway=service", "coords": [[1.5629873, 103.6386618], [1.5630981, 103.6386741]]}, {"edge_id": "OSM_E053", "short_id": "E053", "from_node": "OSM6027240766", "to_node": "OSM6012455632", "distance_m": 18.0, "osm_ref": "way/637830618", "notes": "OSM highway=service", "coords": [[1.5630981, 103.6386741], [1.5632576, 103.6387023]]}, {"edge_id": "OSM_E054", "short_id": "E054", "from_node": "OSM6012455632", "to_node": "OSM6012455621", "distance_m": 125.9, "osm_ref": "way/637830618", "notes": "OSM highway=service", "coords": [[1.5632576, 103.6387023], [1.5632898, 103.6397141]]}, {"edge_id": "OSM_E061", "short_id": "E061", "from_node": "OSM12295143384", "to_node": "OSM6012455683", "distance_m": 2.4, "osm_ref": "way/637830631", "notes": "OSM highway=service", "coords": [[1.5626385, 103.6385442], [1.5626592, 103.6385491]]}, {"edge_id": "OSM_E062", "short_id": "E062", "from_node": "OSM6012455683", "to_node": "OSM6012455590", "distance_m": 15.2, "osm_ref": "way/637830631", "notes": "OSM highway=service", "coords": [[1.5626592, 103.6385491], [1.5627915, 103.6385841]]}, {"edge_id": "OSM_E068", "short_id": "E068", "from_node": "OSM6012455878", "to_node": "OSM6012455867", "distance_m": 32.3, "osm_ref": "way/637830641", "notes": "OSM highway=service", "coords": [[1.5642711, 103.6388853], [1.5644883, 103.6386922]]}, {"edge_id": "OSM_E072", "short_id": "E072", "from_node": "OSM1471623412", "to_node": "OSM6012455878", "distance_m": 14.6, "osm_ref": "way/637830644", "notes": "OSM highway=service", "coords": [[1.5642015, 103.6387735], [1.5642711, 103.6388853]]}, {"edge_id": "OSM_E081", "short_id": "E081", "from_node": "OSM6012455632", "to_node": "OSM6027240764", "distance_m": 31.6, "osm_ref": "way/639685498", "notes": "OSM highway=service", "coords": [[1.5632576, 103.6387023], [1.563334, 103.6384282]]}, {"edge_id": "OSM_E082", "short_id": "E082", "from_node": "OSM6027240766", "to_node": "OSM6012455678", "distance_m": 115.8, "osm_ref": "way/639685499", "notes": "OSM highway=service", "coords": [[1.5630981, 103.6386741], [1.5632342, 103.6376485]]}, {"edge_id": "OSM_E083", "short_id": "E083", "from_node": "OSM6049576811", "to_node": "OSM6027342093", "distance_m": 35.3, "osm_ref": "way/639700775", "notes": "OSM highway=service", "coords": [[1.5641715, 103.6371805], [1.5644767, 103.6371785]]}, {"edge_id": "OSM_E086", "short_id": "E086", "from_node": "OSM4440249119", "to_node": "OSM4440249120", "distance_m": 95.7, "osm_ref": "way/800869149", "notes": "OSM highway=service", "coords": [[1.5634296, 103.6378179], [1.5641545, 103.6373925]]}, {"edge_id": "OSM_E087", "short_id": "E087", "from_node": "OSM5531326478", "to_node": "OSM4440249120", "distance_m": 103.8, "osm_ref": "way/801341676", "notes": "OSM highway=service", "coords": [[1.5634851, 103.6379821], [1.5641545, 103.6373925]]}, {"edge_id": "OSM_E088", "short_id": "E088", "from_node": "OSM4440244490", "to_node": "OSM4440244778", "distance_m": 17.4, "osm_ref": "way/840401417", "notes": "OSM highway=footway", "coords": [[1.5645468, 103.6376573], [1.5647, 103.6376266]]}, {"edge_id": "OSM_E090", "short_id": "E090", "from_node": "OSM4440249120", "to_node": "OSM6027342093", "distance_m": 57.1, "osm_ref": "way/840401448", "notes": "OSM highway=service", "coords": [[1.5641545, 103.6373925], [1.5644767, 103.6371785]]}, {"edge_id": "OSM_E091", "short_id": "E091", "from_node": "OSM7842149002", "to_node": "OSM8556817310", "distance_m": 26.7, "osm_ref": "way/840414079", "notes": "OSM highway=footway", "coords": [[1.5641712, 103.6376501], [1.5643275, 103.6378319]]}, {"edge_id": "OSM_E092", "short_id": "E092", "from_node": "OSM7842149003", "to_node": "OSM7842149002", "distance_m": 35.6, "osm_ref": "way/840414080", "notes": "OSM highway=footway", "coords": [[1.5644199, 103.637449], [1.5641712, 103.6376501]]}, {"edge_id": "OSM_E093", "short_id": "E093", "from_node": "OSM7842149395", "to_node": "OSM7842148985", "distance_m": 10.0, "osm_ref": "way/840414081", "notes": "OSM highway=footway", "coords": [[1.5646276, 103.6375674], [1.5645605, 103.6376276]]}, {"edge_id": "OSM_E094", "short_id": "E094", "from_node": "OSM7842148985", "to_node": "OSM7842145403", "distance_m": 25.1, "osm_ref": "way/840414081", "notes": "OSM highway=footway", "coords": [[1.5645605, 103.6376276], [1.5643924, 103.6377782]]}, {"edge_id": "OSM_E095", "short_id": "E095", "from_node": "OSM7842145403", "to_node": "OSM7842149297", "distance_m": 24.8, "osm_ref": "way/840414081", "notes": "OSM highway=footway", "coords": [[1.5643924, 103.6377782], [1.5646138, 103.6377479]]}, {"edge_id": "OSM_E096", "short_id": "E096", "from_node": "OSM7842145403", "to_node": "OSM7842149296", "distance_m": 9.4, "osm_ref": "way/840414082", "notes": "OSM highway=footway", "coords": [[1.5643924, 103.6377782], [1.5643478, 103.6378498]]}, {"edge_id": "OSM_E097", "short_id": "E097", "from_node": "OSM7842149296", "to_node": "OSM7842149004", "distance_m": 46.0, "osm_ref": "way/840414082", "notes": "OSM highway=footway", "coords": [[1.5643478, 103.6378498], [1.564009, 103.6380541]]}, {"edge_id": "OSM_E099", "short_id": "E099", "from_node": "OSM8509232133", "to_node": "OSM8509232132", "distance_m": 16.6, "osm_ref": "way/916122381", "notes": "OSM highway=service", "coords": [[1.5625786, 103.6388152], [1.5625491, 103.6389618]]}, {"edge_id": "OSM_E100", "short_id": "E100", "from_node": "OSM12295143384", "to_node": "OSM8509232133", "distance_m": 30.9, "osm_ref": "way/916122382", "notes": "OSM highway=service", "coords": [[1.5626385, 103.6385442], [1.5625786, 103.6388152]]}, {"edge_id": "OSM_E101", "short_id": "E101", "from_node": "OSM8509232132", "to_node": "OSM8509232125", "distance_m": 21.8, "osm_ref": "way/916122383", "notes": "OSM highway=service", "coords": [[1.5625491, 103.6389618], [1.5626424, 103.6391066]]}, {"edge_id": "OSM_E103", "short_id": "E103", "from_node": "OSM8556817310", "to_node": "OSM7842149296", "distance_m": 3.0, "osm_ref": "way/921668849", "notes": "OSM highway=footway", "coords": [[1.5643275, 103.6378319], [1.5643478, 103.6378498]]}, {"edge_id": "OSM_E104", "short_id": "E104", "from_node": "OSM6027342015", "to_node": "OSM9687526382", "distance_m": 73.6, "osm_ref": "way/1054152514", "notes": "OSM highway=footway", "coords": [[1.5645544, 103.6364701], [1.5644186, 103.6370754]]}];
+const EDGES = [{"edge_id": "OSM_E001", "short_id": "E001", "num": "1", "from_node": "OSM1471623484", "to_node": "OSM1471623492", "distance_m": 60.7, "osm_ref": "way/133689559", "notes": "OSM highway=service", "coords": [[1.5624751, 103.6396922], [1.5619654, 103.6395352]]}, {"edge_id": "OSM_E002", "short_id": "E002", "num": "2", "from_node": "OSM1471623492", "to_node": "OSM6012455801", "distance_m": 29.2, "osm_ref": "way/133689559", "notes": "OSM highway=service", "coords": [[1.5619654, 103.6395352], [1.5619505, 103.6397973]]}, {"edge_id": "OSM_E038", "short_id": "E038", "num": "38", "from_node": "OSM6012455678", "to_node": "OSM4440249119", "distance_m": 30.0, "osm_ref": "way/446796758", "notes": "OSM highway=service", "coords": [[1.5632342, 103.6376485], [1.5634296, 103.6378179]]}, {"edge_id": "OSM_E039", "short_id": "E039", "num": "39", "from_node": "OSM4440249119", "to_node": "OSM5531326478", "distance_m": 19.3, "osm_ref": "way/446796758", "notes": "OSM highway=service", "coords": [[1.5634296, 103.6378179], [1.5634851, 103.6379821]]}, {"edge_id": "OSM_E040", "short_id": "E040", "num": "40", "from_node": "OSM5531326478", "to_node": "OSM8556744205", "distance_m": 52.8, "osm_ref": "way/446796758", "notes": "OSM highway=service", "coords": [[1.5634851, 103.6379821], [1.5639139, 103.6380804]]}, {"edge_id": "OSM_E041", "short_id": "E041", "num": "41", "from_node": "OSM7842148985", "to_node": "OSM4440244778", "distance_m": 15.5, "osm_ref": "way/446796760", "notes": "OSM highway=footway", "coords": [[1.5645605, 103.6376276], [1.5647, 103.6376266]]}, {"edge_id": "OSM_E044", "short_id": "E044", "num": "44", "from_node": "OSM2174732064", "to_node": "OSM6012455594", "distance_m": 18.9, "osm_ref": "way/449447642", "notes": "OSM highway=service", "coords": [[1.5629873, 103.6386618], [1.5628236, 103.638627]]}, {"edge_id": "OSM_E045", "short_id": "E045", "num": "45", "from_node": "OSM6012455594", "to_node": "OSM12295143387", "distance_m": 5.0, "osm_ref": "way/449447642", "notes": "OSM highway=service", "coords": [[1.5628236, 103.638627], [1.5627789, 103.6386308]]}, {"edge_id": "OSM_E049", "short_id": "E049", "num": "49", "from_node": "OSM4440249120", "to_node": "OSM6431086363", "distance_m": 75.7, "osm_ref": "way/576818906", "notes": "OSM highway=service", "coords": [[1.5641545, 103.6373925], [1.5646705, 103.6376061]]}, {"edge_id": "OSM_E051", "short_id": "E051", "num": "51", "from_node": "OSM6012455620", "to_node": "OSM2174732064", "distance_m": 103.7, "osm_ref": "way/637830617", "notes": "OSM highway=service", "coords": [[1.562787, 103.6395384], [1.5629873, 103.6386618]]}, {"edge_id": "OSM_E052", "short_id": "E052", "num": "52", "from_node": "OSM2174732064", "to_node": "OSM6027240766", "distance_m": 12.4, "osm_ref": "way/637830618", "notes": "OSM highway=service", "coords": [[1.5629873, 103.6386618], [1.5630981, 103.6386741]]}, {"edge_id": "OSM_E053", "short_id": "E053", "num": "53", "from_node": "OSM6027240766", "to_node": "OSM6012455632", "distance_m": 18.0, "osm_ref": "way/637830618", "notes": "OSM highway=service", "coords": [[1.5630981, 103.6386741], [1.5632576, 103.6387023]]}, {"edge_id": "OSM_E054", "short_id": "E054", "num": "54", "from_node": "OSM6012455632", "to_node": "OSM6012455621", "distance_m": 125.9, "osm_ref": "way/637830618", "notes": "OSM highway=service", "coords": [[1.5632576, 103.6387023], [1.5632898, 103.6397141]]}, {"edge_id": "OSM_E061", "short_id": "E061", "num": "61", "from_node": "OSM12295143384", "to_node": "OSM6012455683", "distance_m": 2.4, "osm_ref": "way/637830631", "notes": "OSM highway=service", "coords": [[1.5626385, 103.6385442], [1.5626592, 103.6385491]]}, {"edge_id": "OSM_E062", "short_id": "E062", "num": "62", "from_node": "OSM6012455683", "to_node": "OSM6012455590", "distance_m": 15.2, "osm_ref": "way/637830631", "notes": "OSM highway=service", "coords": [[1.5626592, 103.6385491], [1.5627915, 103.6385841]]}, {"edge_id": "OSM_E068", "short_id": "E068", "num": "68", "from_node": "OSM6012455878", "to_node": "OSM6012455867", "distance_m": 32.3, "osm_ref": "way/637830641", "notes": "OSM highway=service", "coords": [[1.5642711, 103.6388853], [1.5644883, 103.6386922]]}, {"edge_id": "OSM_E072", "short_id": "E072", "num": "72", "from_node": "OSM1471623412", "to_node": "OSM6012455878", "distance_m": 14.6, "osm_ref": "way/637830644", "notes": "OSM highway=service", "coords": [[1.5642015, 103.6387735], [1.5642711, 103.6388853]]}, {"edge_id": "OSM_E081", "short_id": "E081", "num": "81", "from_node": "OSM6012455632", "to_node": "OSM6027240764", "distance_m": 31.6, "osm_ref": "way/639685498", "notes": "OSM highway=service", "coords": [[1.5632576, 103.6387023], [1.563334, 103.6384282]]}, {"edge_id": "OSM_E082", "short_id": "E082", "num": "82", "from_node": "OSM6027240766", "to_node": "OSM6012455678", "distance_m": 115.8, "osm_ref": "way/639685499", "notes": "OSM highway=service", "coords": [[1.5630981, 103.6386741], [1.5632342, 103.6376485]]}, {"edge_id": "OSM_E083", "short_id": "E083", "num": "83", "from_node": "OSM6049576811", "to_node": "OSM6027342093", "distance_m": 35.3, "osm_ref": "way/639700775", "notes": "OSM highway=service", "coords": [[1.5641715, 103.6371805], [1.5644767, 103.6371785]]}, {"edge_id": "OSM_E086", "short_id": "E086", "num": "86", "from_node": "OSM4440249119", "to_node": "OSM4440249120", "distance_m": 95.7, "osm_ref": "way/800869149", "notes": "OSM highway=service", "coords": [[1.5634296, 103.6378179], [1.5641545, 103.6373925]]}, {"edge_id": "OSM_E087", "short_id": "E087", "num": "87", "from_node": "OSM5531326478", "to_node": "OSM4440249120", "distance_m": 103.8, "osm_ref": "way/801341676", "notes": "OSM highway=service", "coords": [[1.5634851, 103.6379821], [1.5641545, 103.6373925]]}, {"edge_id": "OSM_E088", "short_id": "E088", "num": "88", "from_node": "OSM4440244490", "to_node": "OSM4440244778", "distance_m": 17.4, "osm_ref": "way/840401417", "notes": "OSM highway=footway", "coords": [[1.5645468, 103.6376573], [1.5647, 103.6376266]]}, {"edge_id": "OSM_E090", "short_id": "E090", "num": "90", "from_node": "OSM4440249120", "to_node": "OSM6027342093", "distance_m": 57.1, "osm_ref": "way/840401448", "notes": "OSM highway=service", "coords": [[1.5641545, 103.6373925], [1.5644767, 103.6371785]]}, {"edge_id": "OSM_E091", "short_id": "E091", "num": "91", "from_node": "OSM7842149002", "to_node": "OSM8556817310", "distance_m": 26.7, "osm_ref": "way/840414079", "notes": "OSM highway=footway", "coords": [[1.5641712, 103.6376501], [1.5643275, 103.6378319]]}, {"edge_id": "OSM_E092", "short_id": "E092", "num": "92", "from_node": "OSM7842149003", "to_node": "OSM7842149002", "distance_m": 35.6, "osm_ref": "way/840414080", "notes": "OSM highway=footway", "coords": [[1.5644199, 103.637449], [1.5641712, 103.6376501]]}, {"edge_id": "OSM_E093", "short_id": "E093", "num": "93", "from_node": "OSM7842149395", "to_node": "OSM7842148985", "distance_m": 10.0, "osm_ref": "way/840414081", "notes": "OSM highway=footway", "coords": [[1.5646276, 103.6375674], [1.5645605, 103.6376276]]}, {"edge_id": "OSM_E094", "short_id": "E094", "num": "94", "from_node": "OSM7842148985", "to_node": "OSM7842145403", "distance_m": 25.1, "osm_ref": "way/840414081", "notes": "OSM highway=footway", "coords": [[1.5645605, 103.6376276], [1.5643924, 103.6377782]]}, {"edge_id": "OSM_E095", "short_id": "E095", "num": "95", "from_node": "OSM7842145403", "to_node": "OSM7842149297", "distance_m": 24.8, "osm_ref": "way/840414081", "notes": "OSM highway=footway", "coords": [[1.5643924, 103.6377782], [1.5646138, 103.6377479]]}, {"edge_id": "OSM_E096", "short_id": "E096", "num": "96", "from_node": "OSM7842145403", "to_node": "OSM7842149296", "distance_m": 9.4, "osm_ref": "way/840414082", "notes": "OSM highway=footway", "coords": [[1.5643924, 103.6377782], [1.5643478, 103.6378498]]}, {"edge_id": "OSM_E097", "short_id": "E097", "num": "97", "from_node": "OSM7842149296", "to_node": "OSM7842149004", "distance_m": 46.0, "osm_ref": "way/840414082", "notes": "OSM highway=footway", "coords": [[1.5643478, 103.6378498], [1.564009, 103.6380541]]}, {"edge_id": "OSM_E099", "short_id": "E099", "num": "99", "from_node": "OSM8509232133", "to_node": "OSM8509232132", "distance_m": 16.6, "osm_ref": "way/916122381", "notes": "OSM highway=service", "coords": [[1.5625786, 103.6388152], [1.5625491, 103.6389618]]}, {"edge_id": "OSM_E100", "short_id": "E100", "num": "100", "from_node": "OSM12295143384", "to_node": "OSM8509232133", "distance_m": 30.9, "osm_ref": "way/916122382", "notes": "OSM highway=service", "coords": [[1.5626385, 103.6385442], [1.5625786, 103.6388152]]}, {"edge_id": "OSM_E101", "short_id": "E101", "num": "101", "from_node": "OSM8509232132", "to_node": "OSM8509232125", "distance_m": 21.8, "osm_ref": "way/916122383", "notes": "OSM highway=service", "coords": [[1.5625491, 103.6389618], [1.5626424, 103.6391066]]}, {"edge_id": "OSM_E103", "short_id": "E103", "num": "103", "from_node": "OSM8556817310", "to_node": "OSM7842149296", "distance_m": 3.0, "osm_ref": "way/921668849", "notes": "OSM highway=footway", "coords": [[1.5643275, 103.6378319], [1.5643478, 103.6378498]]}, {"edge_id": "OSM_E104", "short_id": "E104", "num": "104", "from_node": "OSM6027342015", "to_node": "OSM9687526382", "distance_m": 73.6, "osm_ref": "way/1054152514", "notes": "OSM highway=footway", "coords": [[1.5645544, 103.6364701], [1.5644186, 103.6370754]]}];
 const NODES = [{"node_id": "OSM1471623412", "lat": 1.5642015, "lon": 103.6387735, "node_type": "junction", "osm_ref": "node/1471623412"}, {"node_id": "OSM1471623484", "lat": 1.5624751, "lon": 103.6396922, "node_type": "junction", "osm_ref": "node/1471623484"}, {"node_id": "OSM1471623492", "lat": 1.5619654, "lon": 103.6395352, "node_type": "junction", "osm_ref": "node/1471623492"}, {"node_id": "OSM2174732064", "lat": 1.5629873, "lon": 103.6386618, "node_type": "junction", "osm_ref": "node/2174732064"}, {"node_id": "OSM4440244490", "lat": 1.5645468, "lon": 103.6376573, "node_type": "junction", "osm_ref": "node/4440244490"}, {"node_id": "OSM4440244778", "lat": 1.5647, "lon": 103.6376266, "node_type": "junction", "osm_ref": "node/4440244778"}, {"node_id": "OSM4440249119", "lat": 1.5634296, "lon": 103.6378179, "node_type": "junction", "osm_ref": "node/4440249119"}, {"node_id": "OSM4440249120", "lat": 1.5641545, "lon": 103.6373925, "node_type": "junction", "osm_ref": "node/4440249120"}, {"node_id": "OSM5531326478", "lat": 1.5634851, "lon": 103.6379821, "node_type": "junction", "osm_ref": "node/5531326478"}, {"node_id": "OSM6012455590", "lat": 1.5627915, "lon": 103.6385841, "node_type": "junction", "osm_ref": "node/6012455590"}, {"node_id": "OSM6012455594", "lat": 1.5628236, "lon": 103.638627, "node_type": "junction", "osm_ref": "node/6012455594"}, {"node_id": "OSM6012455620", "lat": 1.562787, "lon": 103.6395384, "node_type": "junction", "osm_ref": "node/6012455620"}, {"node_id": "OSM6012455621", "lat": 1.5632898, "lon": 103.6397141, "node_type": "junction", "osm_ref": "node/6012455621"}, {"node_id": "OSM6012455632", "lat": 1.5632576, "lon": 103.6387023, "node_type": "junction", "osm_ref": "node/6012455632"}, {"node_id": "OSM6012455678", "lat": 1.5632342, "lon": 103.6376485, "node_type": "junction", "osm_ref": "node/6012455678"}, {"node_id": "OSM6012455683", "lat": 1.5626592, "lon": 103.6385491, "node_type": "junction", "osm_ref": "node/6012455683"}, {"node_id": "OSM6012455801", "lat": 1.5619505, "lon": 103.6397973, "node_type": "junction", "osm_ref": "node/6012455801"}, {"node_id": "OSM6012455867", "lat": 1.5644883, "lon": 103.6386922, "node_type": "junction", "osm_ref": "node/6012455867"}, {"node_id": "OSM6012455878", "lat": 1.5642711, "lon": 103.6388853, "node_type": "junction", "osm_ref": "node/6012455878"}, {"node_id": "OSM6027240764", "lat": 1.563334, "lon": 103.6384282, "node_type": "junction", "osm_ref": "node/6027240764"}, {"node_id": "OSM6027240766", "lat": 1.5630981, "lon": 103.6386741, "node_type": "junction", "osm_ref": "node/6027240766"}, {"node_id": "OSM6027342015", "lat": 1.5645544, "lon": 103.6364701, "node_type": "junction", "osm_ref": "node/6027342015"}, {"node_id": "OSM6027342093", "lat": 1.5644767, "lon": 103.6371785, "node_type": "junction", "osm_ref": "node/6027342093"}, {"node_id": "OSM6049576811", "lat": 1.5641715, "lon": 103.6371805, "node_type": "junction", "osm_ref": "node/6049576811"}, {"node_id": "OSM6431086363", "lat": 1.5646705, "lon": 103.6376061, "node_type": "junction", "osm_ref": "node/6431086363"}, {"node_id": "OSM7842145403", "lat": 1.5643924, "lon": 103.6377782, "node_type": "junction", "osm_ref": "node/7842145403"}, {"node_id": "OSM7842148985", "lat": 1.5645605, "lon": 103.6376276, "node_type": "junction", "osm_ref": "node/7842148985"}, {"node_id": "OSM7842149002", "lat": 1.5641712, "lon": 103.6376501, "node_type": "junction", "osm_ref": "node/7842149002"}, {"node_id": "OSM7842149003", "lat": 1.5644199, "lon": 103.637449, "node_type": "junction", "osm_ref": "node/7842149003"}, {"node_id": "OSM7842149004", "lat": 1.564009, "lon": 103.6380541, "node_type": "junction", "osm_ref": "node/7842149004"}, {"node_id": "OSM7842149296", "lat": 1.5643478, "lon": 103.6378498, "node_type": "junction", "osm_ref": "node/7842149296"}, {"node_id": "OSM7842149297", "lat": 1.5646138, "lon": 103.6377479, "node_type": "junction", "osm_ref": "node/7842149297"}, {"node_id": "OSM7842149395", "lat": 1.5646276, "lon": 103.6375674, "node_type": "junction", "osm_ref": "node/7842149395"}, {"node_id": "OSM8509232125", "lat": 1.5626424, "lon": 103.6391066, "node_type": "junction", "osm_ref": "node/8509232125"}, {"node_id": "OSM8509232132", "lat": 1.5625491, "lon": 103.6389618, "node_type": "junction", "osm_ref": "node/8509232132"}, {"node_id": "OSM8509232133", "lat": 1.5625786, "lon": 103.6388152, "node_type": "junction", "osm_ref": "node/8509232133"}, {"node_id": "OSM8556744205", "lat": 1.5639139, "lon": 103.6380804, "node_type": "junction", "osm_ref": "node/8556744205"}, {"node_id": "OSM8556817310", "lat": 1.5643275, "lon": 103.6378319, "node_type": "junction", "osm_ref": "node/8556817310"}, {"node_id": "OSM9687526382", "lat": 1.5644186, "lon": 103.6370754, "node_type": "junction", "osm_ref": "node/9687526382"}, {"node_id": "OSM12295143384", "lat": 1.5626385, "lon": 103.6385442, "node_type": "junction", "osm_ref": "node/12295143384"}, {"node_id": "OSM12295143387", "lat": 1.5627789, "lon": 103.6386308, "node_type": "junction", "osm_ref": "node/12295143387"}];
 
-const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 20, attribution: '&copy; OpenStreetMap contributors'
-});
-const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-  maxZoom: 20, attribution: 'Tiles &copy; Esri'
-});
+function loadScript(src, onLoad, onError) {
+  const s = document.createElement('script');
+  s.src = src;
+  s.async = true;
+  s.onload = onLoad;
+  s.onerror = onError;
+  document.head.appendChild(s);
+}
 
-const map = L.map('map', { center: [1.5636, 103.6386], zoom: 17, layers: [osmLayer] });
-L.control.layers({ '街道地图 (OSM)': osmLayer, '卫星实景图 (Esri)': satLayer }, null, { position: 'topright' }).addTo(map);
+function ensureLeaflet(cb) {
+  if (window.L && typeof window.L.map === 'function') { cb(); return; }
+  loadScript(
+    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+    cb,
+    () => loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', cb, () => {
+      document.getElementById('status').textContent = 'Failed to load Leaflet library. Check internet connection.';
+    })
+  );
+}
 
 function edgeColor(notes) {
   if (notes.includes('steps')) return '#dc2626';
@@ -80,81 +100,200 @@ function edgeColor(notes) {
   return '#2563eb';
 }
 
-const edgeLayers = new Map();
-const labelGroup = L.layerGroup().addTo(map);
+ensureLeaflet(() => {
+  const statusEl = document.getElementById('status');
+  const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 20, attribution: '&copy; OpenStreetMap contributors'
+  });
+  const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 20, attribution: 'Tiles &copy; Esri'
+  });
 
-EDGES.forEach(e => {
-  const color = edgeColor(e.notes);
-  const line = L.polyline(e.coords, { color, weight: 6, opacity: 0.85 }).addTo(map);
-  const osmUrl = e.osm_ref ? `https://www.openstreetmap.org/${e.osm_ref}` : '';
-  const popupHtml = `
-    <div style="font-size:13px;line-height:1.5;">
-      <strong style="font-size:14px;color:#76243c;">${e.edge_id}</strong>
-      <button onclick="navigator.clipboard.writeText('${e.edge_id}')" style="margin-left:6px;padding:2px 6px;font-size:11px;">复制</button><br/>
-      <b>起止节点:</b> ${e.from_node} &rarr; ${e.to_node}<br/>
-      <b>OSM 长度:</b> ${e.distance_m} m<br/>
-      <b>类型备注:</b> ${e.notes || '-'}<br/>
-      ${osmUrl ? `<a href="${osmUrl}" target="_blank" rel="noopener">在 OpenStreetMap 中打开 (${e.osm_ref})</a>` : ''}
-    </div>`;
-  line.bindPopup(popupHtml);
-  line.on('mouseover', () => line.setStyle({ weight: 9, opacity: 1 }));
-  line.on('mouseout', () => line.setStyle({ weight: 6, opacity: 0.85 }));
+  const map = L.map('map', { center: [1.5636, 103.6386], zoom: 17, zoomControl: false, layers: [osmLayer] });
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  L.control.layers({ 'Street Map (OSM)': osmLayer, 'Satellite (Esri)': satLayer }, null, { position: 'topright' }).addTo(map);
 
-  const mid = [(e.coords[0][0] + e.coords[1][0]) / 2, (e.coords[0][1] + e.coords[1][1]) / 2];
-  L.tooltip({ permanent: true, direction: 'center', className: 'edge-label' })
-    .setLatLng(mid).setContent(e.short_id).addTo(labelGroup);
+  const labelGroup = L.layerGroup().addTo(map);
+  const edgeRecords = [];
+  const landmarkRecords = [];
+  const nodeRecords = [];
+  let highlightedEdge = null;
 
-  edgeLayers.set(e.edge_id.toUpperCase(), { line, edge: e });
-  edgeLayers.set(e.short_id.toUpperCase(), { line, edge: e });
-});
-
-NODES.forEach(n => {
-  L.circleMarker([n.lat, n.lon], {
-    radius: 4, color: '#1e293b', weight: 1.5, fillColor: '#fff', fillOpacity: 1
-  }).bindPopup(`<b>${n.node_id}</b> (${n.node_type})<br/>${n.lat.toFixed(6)}, ${n.lon.toFixed(6)}<br/>${n.osm_ref}`).addTo(map);
-});
-
-LANDMARKS.forEach(lm => {
-  L.circleMarker([lm.lat, lm.lon], {
-    radius: 8, color: '#fff', weight: 2.5, fillColor: '#76243c', fillOpacity: 1
-  }).bindTooltip(lm.id, { permanent: true, direction: 'top', offset: [0, -8], className: 'lm-label' })
-    .bindPopup(`<b>${lm.name}</b><br/>${lm.lat}, ${lm.lon}`).addTo(map);
-});
-
-document.getElementById('toggle-labels').addEventListener('change', (ev) => {
-  if (ev.target.checked) labelGroup.addTo(map);
-  else map.removeLayer(labelGroup);
-});
-
-function findEdge() {
-  const q = document.getElementById('search').value.trim().toUpperCase();
-  if (!q) return;
-  const hit = edgeLayers.get(q) || edgeLayers.get('E' + q.replace(/^E/, '')) || edgeLayers.get('OSM_' + q);
-  const status = document.getElementById('status');
-  if (!hit) {
-    status.textContent = `未找到 "${q}"，请尝试如 E012 或 OSM_E012`;
-    return;
+  function clearHighlight() {
+    if (highlightedEdge) {
+      highlightedEdge.line.setStyle({ color: highlightedEdge.baseColor, weight: 6, opacity: 0.85 });
+      highlightedEdge = null;
+    }
   }
-  map.fitBounds(hit.line.getBounds(), { padding: [80, 80], maxZoom: 19 });
-  hit.line.openPopup();
-  status.textContent = `已定位：${hit.edge.edge_id} (${hit.edge.distance_m} m)`;
-}
-document.getElementById('btn-find').addEventListener('click', findEdge);
-document.getElementById('search').addEventListener('keydown', e => { if (e.key === 'Enter') findEdge(); });
 
-let gpsMarker = null;
-document.getElementById('btn-gps').addEventListener('click', () => {
-  if (!navigator.geolocation) { document.getElementById('status').textContent = '浏览器不支持 GPS。'; return; }
-  document.getElementById('status').textContent = '正在获取位置...';
-  navigator.geolocation.getCurrentPosition(pos => {
-    const latlng = [pos.coords.latitude, pos.coords.longitude];
-    if (!gpsMarker) gpsMarker = L.circleMarker(latlng, { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(map);
-    else gpsMarker.setLatLng(latlng);
-    map.setView(latlng, 18);
-    document.getElementById('status').textContent = `当前位置精度 ±${Math.round(pos.coords.accuracy)} m`;
-  }, err => {
-    document.getElementById('status').textContent = '定位失败：' + err.message;
-  }, { enableHighAccuracy: true });
+  const datalist = document.getElementById('search-list');
+  const quickSelect = document.getElementById('quick-select');
+  const lmGroup = document.createElement('optgroup');
+  lmGroup.label = 'Landmarks (5)';
+  const edgeGroup = document.createElement('optgroup');
+  edgeGroup.label = `Walkways (${EDGES.length})`;
+
+  LANDMARKS.forEach(lm => {
+    const marker = L.circleMarker([lm.lat, lm.lon], {
+      radius: 8, color: '#fff', weight: 2.5, fillColor: '#76243c', fillOpacity: 1
+    }).bindTooltip(lm.id, { permanent: true, direction: 'top', offset: [0, -8], className: 'lm-label' })
+      .bindPopup(`<b>${lm.name}</b><br/>ID: ${lm.id}<br/>${lm.lat}, ${lm.lon}`).addTo(map);
+    landmarkRecords.push({ lm, marker });
+
+    const opt = document.createElement('option');
+    opt.value = lm.id;
+    opt.textContent = `${lm.id} - ${lm.name}`;
+    lmGroup.appendChild(opt);
+
+    const dl = document.createElement('option');
+    dl.value = lm.id;
+    dl.label = lm.name;
+    datalist.appendChild(dl);
+  });
+
+  EDGES.forEach(e => {
+    const baseColor = edgeColor(e.notes);
+    const line = L.polyline(e.coords, { color: baseColor, weight: 6, opacity: 0.85 }).addTo(map);
+    const osmUrl = e.osm_ref ? `https://www.openstreetmap.org/${e.osm_ref}` : '';
+    const popupHtml = `
+      <div style="font-size:13px;line-height:1.5;">
+        <strong style="font-size:14px;color:#76243c;">${e.edge_id}</strong>
+        <button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('${e.edge_id}')" style="margin-left:6px;padding:2px 6px;font-size:11px;">Copy ID</button><br/>
+        <b>Nodes:</b> ${e.from_node} &rarr; ${e.to_node}<br/>
+        <b>Length:</b> ${e.distance_m} m<br/>
+        <b>OSM Tag:</b> ${e.notes || '-'}<br/>
+        ${osmUrl ? `<a href="${osmUrl}" target="_blank" rel="noopener">Open in OpenStreetMap (${e.osm_ref})</a>` : ''}
+      </div>`;
+    line.bindPopup(popupHtml);
+
+    const mid = [(e.coords[0][0] + e.coords[1][0]) / 2, (e.coords[0][1] + e.coords[1][1]) / 2];
+    L.tooltip({ permanent: true, direction: 'center', className: 'edge-label' })
+      .setLatLng(mid).setContent(e.short_id).addTo(labelGroup);
+
+    const rec = { edge: e, line, baseColor };
+    edgeRecords.push(rec);
+
+    const hw = (e.notes || '').replace('OSM highway=', '');
+    const opt = document.createElement('option');
+    opt.value = e.edge_id;
+    opt.textContent = `${e.edge_id} (${e.distance_m} m, ${hw})`;
+    edgeGroup.appendChild(opt);
+
+    const dl = document.createElement('option');
+    dl.value = e.edge_id;
+    dl.label = `${e.short_id} - ${e.distance_m} m (${hw})`;
+    datalist.appendChild(dl);
+  });
+
+  quickSelect.appendChild(lmGroup);
+  quickSelect.appendChild(edgeGroup);
+
+  NODES.forEach(n => {
+    const marker = L.circleMarker([n.lat, n.lon], {
+      radius: 4, color: '#1e293b', weight: 1.5, fillColor: '#fff', fillOpacity: 1
+    }).bindPopup(`<b>${n.node_id}</b> (${n.node_type})<br/>${n.lat.toFixed(6)}, ${n.lon.toFixed(6)}<br/>${n.osm_ref}`).addTo(map);
+    nodeRecords.push({ node: n, marker });
+  });
+
+  const allBounds = L.latLngBounds(EDGES.flatMap(e => e.coords));
+  map.fitBounds(allBounds, { padding: [40, 40] });
+  setTimeout(() => map.invalidateSize(), 200);
+  statusEl.textContent = `Ready: ${EDGES.length} edges, ${NODES.length} nodes, ${LANDMARKS.length} landmarks. Tap any line or search above.`;
+
+  document.getElementById('toggle-labels').addEventListener('change', ev => {
+    if (ev.target.checked) labelGroup.addTo(map);
+    else map.removeLayer(labelGroup);
+  });
+
+  function focusEdge(rec) {
+    clearHighlight();
+    highlightedEdge = rec;
+    rec.line.setStyle({ color: '#eab308', weight: 11, opacity: 1 });
+    rec.line.bringToFront();
+    map.fitBounds(rec.line.getBounds(), { padding: [90, 90], maxZoom: 19 });
+    rec.line.openPopup();
+    statusEl.textContent = `Selected ${rec.edge.edge_id} (${rec.edge.distance_m} m)`;
+  }
+
+  function runSearch(rawQuery) {
+    const q = (rawQuery || '').trim().toUpperCase();
+    if (!q) return;
+    const qNum = q.replace(/^(OSM_)?E0*/, '');
+
+    // 1. Exact edge match (OSM_E038, E038, or 38)
+    let edgeHit = edgeRecords.find(r =>
+      r.edge.edge_id.toUpperCase() === q ||
+      r.edge.short_id.toUpperCase() === q ||
+      (qNum && /^\d+$/.test(qNum) && r.edge.num === String(Number(qNum)))
+    );
+    if (edgeHit) { focusEdge(edgeHit); return; }
+
+    // 2. Landmark match (ID or name substring, e.g. N28A, OSMAN, DIGITAL)
+    let lmHit = landmarkRecords.find(r =>
+      r.lm.id.toUpperCase() === q || r.lm.name.toUpperCase().includes(q)
+    );
+    if (lmHit) {
+      clearHighlight();
+      map.setView([lmHit.lm.lat, lmHit.lm.lon], 19);
+      lmHit.marker.openPopup();
+      statusEl.textContent = `Selected landmark: ${lmHit.lm.name}`;
+      return;
+    }
+
+    // 3. Node match (exact or partial)
+    let nodeHit = nodeRecords.find(r => r.node.node_id.toUpperCase() === q || r.node.node_id.toUpperCase().includes(q));
+    if (nodeHit) {
+      clearHighlight();
+      map.setView([nodeHit.node.lat, nodeHit.node.lon], 19);
+      nodeHit.marker.openPopup();
+      statusEl.textContent = `Selected node: ${nodeHit.node.node_id}`;
+      return;
+    }
+
+    // 4. Partial edge / way ref / highway type match
+    edgeHit = edgeRecords.find(r =>
+      r.edge.edge_id.toUpperCase().includes(q) ||
+      (r.edge.osm_ref && r.edge.osm_ref.toUpperCase().includes(q)) ||
+      (r.edge.notes && r.edge.notes.toUpperCase().includes(q))
+    );
+    if (edgeHit) { focusEdge(edgeHit); return; }
+
+    statusEl.textContent = `No match for "${rawQuery}". Use the dropdown list to view available IDs.`;
+  }
+
+  document.getElementById('btn-find').addEventListener('click', () => runSearch(document.getElementById('search').value));
+  document.getElementById('search').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); runSearch(e.target.value); }
+  });
+  quickSelect.addEventListener('change', e => {
+    if (e.target.value) {
+      document.getElementById('search').value = e.target.value;
+      runSearch(e.target.value);
+    }
+  });
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    clearHighlight();
+    map.closePopup();
+    document.getElementById('search').value = '';
+    quickSelect.value = '';
+    map.fitBounds(allBounds, { padding: [40, 40] });
+    statusEl.textContent = `Showing all ${EDGES.length} edges and ${LANDMARKS.length} landmarks.`;
+  });
+
+  let gpsMarker = null;
+  document.getElementById('btn-gps').addEventListener('click', () => {
+    if (!navigator.geolocation) { statusEl.textContent = 'Geolocation is not supported by this browser.'; return; }
+    statusEl.textContent = 'Requesting GPS position...';
+    navigator.geolocation.getCurrentPosition(pos => {
+      const latlng = [pos.coords.latitude, pos.coords.longitude];
+      if (!gpsMarker) gpsMarker = L.circleMarker(latlng, { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).bindPopup('Your GPS location').addTo(map);
+      else gpsMarker.setLatLng(latlng);
+      map.setView(latlng, 18);
+      statusEl.textContent = `GPS accuracy: +/- ${Math.round(pos.coords.accuracy)} m`;
+    }, err => {
+      statusEl.textContent = 'GPS error: ' + err.message;
+    }, { enableHighAccuracy: true });
+  });
 });
 </script>
 </body>
