@@ -80,7 +80,7 @@ documentation and testing. Coordinate shared application setup with Member 2.
 
 ## Scope and integration
 
-The selected zone includes N28A, N28, N24, Othman Restaurant and UTM Digital.
+The selected zone includes N28A, N28, N24, Nasi Kandar Osman and UTM Digital.
 The system supports four mobility profiles, manual rain selection and recorded
 lift hours. It will combine hard constraints, fuzzy walkway difficulty and A*
 with explanations and uncertainty warnings. Reports require administrator
