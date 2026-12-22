@@ -1,4 +1,49 @@
-{% extends "base.html" %}{% block title %}Report a barrier · UTM Access{% endblock %}
-{% block content %}<main id="main-content" class="report-page"><a class="back-link" href="{{ url_for('index') }}">Back to route planner</a><h1>Help make the next route better.</h1><p class="report-intro">Tell us about a blocked path, a damaged ramp or another accessibility barrier. In the finished system, an administrator will review reports before updating the map.</p><div class="demo-note">{{ icon('info') }}<p><strong>Demo form only.</strong> Nothing you enter here is sent or saved. For a real campus issue, use your usual facilities contact.</p></div>
-<form id="report-form" class="report-form"><div class="form-field"><label for="report-location">Where is the barrier?</label><select id="report-location" required><option value="">Choose a campus location</option><option>N28A · Faculty of Computing</option><option>N28 · Faculty of Computing</option><option>N24 · Campus building</option><option>Othman Restaurant · Campus dining</option><option>UTM Digital · Campus destination</option></select></div><div class="form-field"><label for="barrier-type">What did you encounter?</label><select id="barrier-type" required><option value="">Choose a barrier type</option><option>Blocked walkway</option><option>Damaged or inaccessible ramp</option><option>Uneven or slippery surface</option><option>Lift unavailable</option><option>Other accessibility issue</option></select></div><div class="form-field"><label for="report-details">Describe the barrier</label><textarea id="report-details" required minlength="10" maxlength="1000" placeholder="For example: the ramp near the entrance is blocked."></textarea><small>10–1,000 characters. Please leave out names, contact details and personal location history.</small></div><button class="primary-button" type="submit">Preview report{{ icon('arrow') }}</button></form><section id="report-success" class="report-success" role="status" tabindex="-1" hidden><h2>Report preview complete</h2><p>Your form passed the demo checks. It has not been submitted or saved. Report submission will be available when the backend is connected.</p><button type="button" class="text-button" id="report-again">Edit this report</button></section></main>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Report a barrier · UTM Access{% endblock %}
+{% block content %}
+<main id="main-content" class="report-page">
+  <a class="back-link" href="{{ url_for('index') }}">Back to route planner</a>
+  <h1>Report a barrier</h1>
+  <p class="report-intro">An administrator will review your report before any route changes. For urgent issues, contact campus facilities directly.</p>
+  <form id="report-form" class="report-form">
+    <div class="form-field">
+      <label for="report-location">Nearest location</label>
+      <select id="report-location" required><option value="">Choose a campus location</option></select>
+    </div>
+    <div class="form-field">
+      <label for="barrier-type">What did you encounter?</label>
+      <select id="barrier-type" required>
+        <option value="">Choose a barrier type</option>
+        <option value="blocked">Blocked path</option>
+        <option value="stairs_unmarked">Unmarked stairs</option>
+        <option value="broken_lift">Broken lift</option>
+        <option value="uncut_kerb">Kerb without a ramp</option>
+        <option value="narrow_path">Narrow path</option>
+        <option value="steep_slope">Steep slope</option>
+        <option value="surface_damage">Damaged surface</option>
+        <option value="flooding">Flooding</option>
+        <option value="other">Other barrier</option>
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="pathway">Affected connection (optional)</label>
+      <select id="pathway" disabled aria-describedby="path-help"></select>
+      <small id="path-help">Choose a connection if you know it. Only linked reports can change routing.</small>
+    </div>
+    <div class="form-field">
+      <label for="report-details">Describe the barrier</label>
+      <textarea id="report-details" required minlength="5" maxlength="1000" aria-describedby="detail-help"></textarea>
+      <small id="detail-help">5–1,000 characters. Leave out names, contact details and personal location history.</small>
+    </div>
+    <label class="temporary"><input type="checkbox" id="temporary" checked> This barrier is temporary</label>
+    <p class="form-error" role="alert" hidden></p>
+    <button class="primary-button" type="submit" disabled>Submit report {{ icon('arrow') }}</button>
+  </form>
+  <section id="report-success" class="report-success" role="status" tabindex="-1" hidden>
+    <h2>Report submitted</h2><p></p>
+    <button type="button" class="text-button" id="report-again">Report another barrier</button>
+  </section>
+  <a class="back-link" href="{{ url_for('admin_dashboard_page') }}">Administrator access</a>
+</main>
+{% endblock %}
 {% block scripts %}<script type="module" src="{{ url_for('static', filename='js/reports.js') }}"></script>{% endblock %}

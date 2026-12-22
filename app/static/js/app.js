@@ -1,4 +1,4 @@
-import {locations,locationLabel} from './api.js';
+import {locations,loadLocations,locationLabel} from './api.js';
 import {initMap} from './map.js';
 import {initRouting} from './routing.js';
 import {initGeolocation} from './geolocation.js';
@@ -10,12 +10,6 @@ import {initGeolocation} from './geolocation.js';
 // stale route can never disagree with the restored inputs).
 const TRIP_KEY='utm-access-trip-setup-v1';
 const startSelect=document.getElementById('start'),destinationSelect=document.getElementById('destination');
-for(const id of ['start','destination']){
-  const select=document.getElementById(id);
-  for(const place of locations){const option=document.createElement('option');option.value=place.id;option.textContent=locationLabel(place);select.append(option);}
-}
-startSelect.value='N28A';
-destinationSelect.value='UTM_DIGITAL';
 function restoreTrip(){
   let saved;
   try{saved=JSON.parse(sessionStorage.getItem(TRIP_KEY)||'null');}catch{return;}
@@ -38,14 +32,46 @@ function saveTrip(){
     }));
   }catch{/* Storage can be unavailable (private mode); the planner still works. */}
 }
-restoreTrip();
-initMap();initRouting();initGeolocation();
-const form=document.getElementById('route-form');
-form.addEventListener('change',saveTrip);
-// Registered after initRouting's swap handler, so it reads the swapped values.
-document.getElementById('swap').addEventListener('click',saveTrip);
 const toggle=document.getElementById('sheet-toggle');
 toggle.addEventListener('click',()=>{
   const collapsed=document.querySelector('.planner').classList.toggle('is-collapsed');
   toggle.setAttribute('aria-expanded',String(!collapsed));
 });
+
+async function bootstrap() {
+  const form = document.getElementById('route-form');
+  const button = document.getElementById('find-route');
+  const swap = document.getElementById('swap');
+  const error = document.getElementById('route-error');
+  const controls = [startSelect, destinationSelect, swap, button, document.getElementById("use-location"), ...document.querySelectorAll('.map-controls button')];
+  controls.forEach(control => control.disabled = true);
+  button.querySelector('span').textContent = 'Loading locations…';
+  try {
+    await loadLocations();
+    if (locations.length < 2) throw new Error('At least two locations are needed to plan a route.');
+    for (const place of locations) {
+      for (const select of [startSelect, destinationSelect]) {
+        select.add(new Option(locationLabel(place), place.id));
+      }
+    }
+    startSelect.value = (locations.find(p => p.id === 'N28_ENT') || locations[0]).id;
+    destinationSelect.value = (locations.find(p => p.id === 'N28A_ENT' && p.id !== startSelect.value)
+      || locations.find(p => p.id !== startSelect.value)).id;
+    restoreTrip();
+    controls.forEach(control => control.disabled = false);
+    initMap();
+    initRouting();
+    initGeolocation();
+    form.addEventListener('change', saveTrip);
+    swap.addEventListener('click', saveTrip);
+    button.querySelector('span').textContent = 'Find a route';
+  } catch (problem) {
+    error.textContent = problem.message;
+    error.hidden = false;
+    button.type = 'button';
+    button.disabled = false;
+    button.querySelector('span').textContent = 'Reload planner';
+    button.onclick = () => location.reload();
+  }
+}
+bootstrap();

@@ -843,7 +843,7 @@ h1,h2,h3,p{
   font-weight:600;
   margin-bottom:8px
 }
-.form-field select,.form-field textarea{
+.form-field select,.form-field textarea,.form-field input,.review-bar select{
   width:100%;
   border:1px solid #cfd3d8;
   border-radius:7px;
@@ -880,3 +880,32 @@ h1,h2,h3,p{
     scroll-behavior:auto!important
   }
 }
+
+.temporary,.review-bar{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+  min-height:44px;
+  margin-bottom:16px
+}
+.temporary input{width:20px;height:20px;accent-color:var(--brand)}
+.login-page{max-width:460px}
+.review-page{max-width:780px;line-height:1.55;overflow-wrap:anywhere}
+.review-bar h1{margin:0 auto 0 0}
+.review-bar select,.review-bar .primary-button{width:auto}
+.review-bar select{padding-right:24px}
+.review-bar .primary-button{min-width:112px}
+.review-bar button:last-child{margin-left:auto}
+.review-controls .review-bar{justify-content:flex-start;margin:12px 0 0;gap:24px}
+.review-controls button:last-child{margin-left:0}
+.review{border-top:1px solid var(--line);padding:24px 0}
+.review h2{font-size:20px;margin:4px 0}
+.review .issue{font-weight:600;color:var(--brand)}
+.review .issue::first-letter{text-transform:uppercase}
+.review .description,.previous-note{white-space:pre-wrap;margin:12px 0;max-width:70ch}
+.review .form-field{display:block;font-size:13px;font-weight:600;margin:16px 0 6px}
+.review .form-field textarea{display:block;min-height:72px;margin-top:6px;font-weight:400;font-size:14px}
+.review .metadata,.review .effect,#feedback{color:var(--muted);font-size:13px}
+#feedback{margin-bottom:16px}
+.route-warning + .route-warning{margin-top:8px}

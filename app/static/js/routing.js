@@ -1,15 +1,13 @@
-import {getDemoRoute} from './api.js';
+import {getRoute} from './api.js';
 import {clearRoute,showRoute,selectEndpoints} from './map.js';
-const icon = '<svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>';
-// Short, honest guidance per profile: what the illustrative demo changes and
-// what it does not assess. Real profile/routing logic belongs to Member 1;
-// nothing here claims fuzzy inference or clinical thresholds.
+
 const profileGuidance = {
-  wheelchair: 'In this demo, the wheelchair example may take a step-free detour, even if longer. Slope, width and surface are not assessed, and no fuzzy inference is running.',
-  crutch: 'In this demo, for crutch or older users the example may avoid steps where possible and consider shelter in rain. Slope, surface and resting places are not assessed.',
-  stroller: 'In this demo, the stroller example may avoid steps and stairs, even if longer. Surface and width are not assessed.',
-  pedestrian: 'In this demo, the walking example may use stairs and the shorter path. Accessibility details are illustrative only.',
+  wheelchair: 'Excludes stairs, uncut kerbs and paths known to be too narrow for a wheelchair.',
+  crutch: 'Considers steps, slope and surface conditions when comparing routes.',
+  stroller: 'Avoids stairs and uncut kerbs, even when the detour is longer.',
+  pedestrian: 'Routes may include stairs. Distance and walking difficulty both matter.',
 };
+
 export function initRouting(){
   const form=document.getElementById('route-form'),button=document.getElementById('find-route');
   const result=document.getElementById('route-result'),empty=document.getElementById('planner-empty'),error=document.getElementById('route-error');
@@ -42,7 +40,7 @@ export function initRouting(){
     }
   }
   function revealResult(){
-    // F1: bring the result heading, its demo limitation and the result actions
+    // F1: bring the result heading, its warnings and the result actions
     // into view together (expanded sheet on mobile), then move focus to the
     // heading so keyboard and screen-reader users land on the result too.
     expandPlanner();planner.classList.add('has-result');
@@ -80,20 +78,53 @@ export function initRouting(){
   form.addEventListener('submit',async event=>{
     event.preventDefault();invalidate();
     if(!validateEndpoints()){destination.focus();return;}
-    const request=++generation;button.disabled=true;button.querySelector('span').textContent='Finding demo route…';result.hidden=false;empty.hidden=true;
-    result.setAttribute('aria-busy','true');result.innerHTML='<div class="loading-lines">Preparing your example route…</div>';
+    const request=++generation;button.disabled=true;button.querySelector('span').textContent='Finding route…';result.hidden=false;empty.hidden=true;
+    result.setAttribute('aria-busy','true');result.innerHTML='<div class="loading-lines">Checking paths…</div>';
     try{
-      const route=await getDemoRoute({start:form.start.value,destination:form.destination.value,profile:form.profile.value,raining:form.rain.checked});
+      const route=await getRoute({start:form.start.value,destination:form.destination.value,profile:form.profile.value,raining:form.rain.checked});
       if(request!==generation)return;
-      // Order matters (F1): heading, demo limitation and the edit/clear
-      // actions come before the reassuring distance/facts, so uncertainty is
-      // never left below the fold while only good news is visible.
-      result.innerHTML=`<div class="result-heading"><h2 id="result-title" tabindex="-1">Your example route</h2><span class="sample-label">Demo result</span></div><p class="route-warning"></p><div class="result-actions"><button class="text-button result-action" type="button" id="edit-route">Edit route</button><button class="text-button result-action" type="button" id="clear-route">Clear route</button></div><div class="route-distance">${route.distance} m<span>illustrative distance</span></div><div class="route-facts"><span>${icon}${route.stepFree?'Step-free example':'Steps allowed'}</span>${route.covered?`<span>${icon}Shelter considered</span>`:''}</div><p class="route-reason"></p>`;
-      result.querySelector('.route-reason').textContent=route.reason;result.querySelector('.route-warning').textContent=route.warning;
+
+      const title = route.reachable ? 'Recommended route' : 'No feasible route';
+      result.innerHTML = `
+        <div class="result-heading"><h2 id="result-title" tabindex="-1"></h2></div>
+        <p class="route-warning">Prototype data. Check conditions before travelling.</p>
+        <div class="result-actions">
+          <button class="text-button result-action" type="button" id="edit-route">Edit route</button>
+          <button class="text-button result-action" type="button" id="clear-route">Clear route</button>
+        </div>
+        <div class="route-distance" hidden></div>
+        <div class="route-facts" hidden></div>
+        <p class="route-reason"></p>`;
+      result.querySelector('h2').textContent = title;
+      document.getElementById('sheet-label').textContent = title;
+      result.querySelector('.route-reason').textContent = route.explanation ||
+        (route.blocking_reasons || []).join(', ').replaceAll('_', ' ');
+      if (route.reachable) {
+        const distance = result.querySelector('.route-distance');
+        distance.hidden = false;
+        distance.textContent = route.distance_m + ' m';
+        const facts = result.querySelector('.route-facts');
+        facts.hidden = false;
+        const labels = [route.step_free ? 'Step-free' : 'May include steps'];
+        if (Number.isFinite(route.covered_ratio)) labels.push(Math.round(route.covered_ratio * 100) + '% covered');
+        for (const label of labels) {
+          const fact = document.createElement('span');
+          fact.textContent = label;
+          facts.append(fact);
+        }
+        showRoute(route.leaflet_points);
+      } else {
+        clearRoute();
+        result.querySelector('.route-warning').textContent = 'No path meets the current constraints. Check another entrance or try again later.';
+      }
+      for (const warning of route.warnings || []) {
+        const note = document.createElement('p');
+        note.className = 'route-warning';
+        note.textContent = warning;
+        result.append(note);
+      }
       document.getElementById('clear-route').addEventListener('click',clearRouteAndRefocus);
       document.getElementById('edit-route').addEventListener('click',editRoute);
-      showRoute(route);
-      document.getElementById('sheet-label').textContent='Your example route';
       revealResult();
     }catch(problem){if(request!==generation)return;result.hidden=true;empty.hidden=false;error.textContent=problem.message||'The route could not load. Try again.';error.hidden=false;}
     finally{if(request===generation){result.removeAttribute('aria-busy');button.disabled=false;button.querySelector('span').textContent='Find a route';}}

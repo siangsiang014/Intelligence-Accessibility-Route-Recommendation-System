@@ -6,7 +6,7 @@ export function isMapAvailable(){ return mapAvailable; }
 export function initMap() {
   if(!window.L) {
     mapAvailable=false;
-    status('The map library could not load. Check your internet connection and reload. You can still try the demo planner and choose your starting point manually.');
+    status('The map library could not load. Check your internet connection and reload. You can still use the planner and choose your starting point manually.');
     document.querySelectorAll('.map-controls button').forEach(button => button.disabled=true);
     document.body.classList.add('map-unavailable');
     document.getElementById('map')?.setAttribute('aria-label','Campus map unavailable. Manual starting point selection is still available in the planner.');
@@ -19,13 +19,13 @@ export function initMap() {
   }).addTo(map);
   let tileBatchFailed=false;
   tiles.on('loading',()=>{tileBatchFailed=false;});
-  tiles.on('tileerror',()=>{tileBatchFailed=true;status('Some map tiles could not load. Check your connection. Demo location pins and routes are not verified campus data.');});
+  tiles.on('tileerror',()=>{tileBatchFailed=true;status('Some map tiles could not load. Check your connection. Prototype location pins and routes are not verified campus data.');});
   tiles.on('load',()=>{if(!tileBatchFailed)status('');});
   locations.forEach(place=>{
     const marker=L.marker(place.position,{icon:placeIcon(place),title:`${locationLabel(place)}: illustrative position`,alt:`${locationLabel(place)}: illustrative position`}).addTo(map);
     const content=document.createElement('div');
     const title=document.createElement('strong'); title.textContent=place.name;
-    const note=document.createElement('p'); note.textContent=`${place.description}. Illustrative position, not a surveyed entrance.`;
+    const note=document.createElement('p'); note.textContent=`${place.description}. Verification status: ${place.verification_status}.`;
     content.append(title,note);marker.bindPopup(content);markers.push({place,marker});
   });
   document.getElementById('zoom-in').addEventListener('click',()=>map.zoomIn());
@@ -90,16 +90,15 @@ export function fitCampus(){
     :{padding:[70,95],maxZoom:17,animate:false});
 }
 export function clearRoute(){if(map&&routeLayer){map.removeLayer(routeLayer);routeLayer=null;}}
-export function showRoute(result){
+export function showRoute(points){
   if(!map)return;
   clearRoute();routeLayer=L.layerGroup().addTo(map);
-  L.polyline(result.points,{color:'#fff',weight:10,opacity:1}).addTo(routeLayer);
-  L.polyline(result.points,{color:'#76243c',weight:5,opacity:1,lineCap:'round'}).addTo(routeLayer);
-  if(result.covered)L.polyline(result.points.slice(1,4),{color:'#277464',weight:5,dashArray:'8 5'}).addTo(routeLayer);
+  L.polyline(points,{color:'#fff',weight:10,opacity:1}).addTo(routeLayer);
+  L.polyline(points,{color:'#76243c',weight:5,opacity:1,lineCap:'round'}).addTo(routeLayer);
   // Keep both endpoint markers clear of the floating map controls/legend.
   const tight=document.getElementById('map').clientWidth<560;
   const bottomPad=map.getSize().y<300?64:112;
-  map.fitBounds(L.latLngBounds(result.points),tight
+  map.fitBounds(L.latLngBounds(points),tight
     ?{paddingTopLeft:[36,56],paddingBottomRight:[64,bottomPad],maxZoom:18,animate:!matchMedia('(prefers-reduced-motion: reduce)').matches}
     :{padding:[90,130],maxZoom:18,animate:!matchMedia('(prefers-reduced-motion: reduce)').matches});
 }
