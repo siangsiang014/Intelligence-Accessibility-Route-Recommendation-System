@@ -1,4 +1,5 @@
-"""SQLite persistence components.
+"""SQLite database package for IARS."""
 
-Scaffold only; implementation pending.
-"""
+from app.database.connection import close_db, connect_db, get_db, init_db
+
+__all__ = ["close_db", "connect_db", "get_db", "init_db"]

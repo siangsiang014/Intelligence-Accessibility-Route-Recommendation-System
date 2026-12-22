@@ -1,4 +1,1 @@
-"""Supporting application services.
-
-Scaffold only; implementation pending.
-"""
+"""Supporting backend services for validation, locations and reporting."""

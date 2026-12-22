@@ -2,7 +2,7 @@
 
 ## Planned scope
 
-- Campus zone: N28A, N28, N24, Othman Restaurant and UTM Digital.
+- Campus zone: N28A, N28, N24, Nasi Kandar Osman and UTM Digital.
 - Profiles: wheelchair, crutch or elderly, stroller and regular pedestrian.
 - Manual rain toggle and recorded lift operating hours.
 - Profile-specific constraints, Mamdani fuzzy inference and A* routing.
