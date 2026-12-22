@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UTM IARS Campus Walkway Graph Builder</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #0f172a; }
+  #map { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #cbd5e1; }
+  .sidebar {
+    position: fixed; top: 12px; left: 12px; bottom: 12px; z-index: 1000;
+    width: min(360px, calc(100vw - 24px)); background: rgba(255,255,255,0.97);
+    border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.22);
+    display: flex; flex-direction: column; overflow: hidden; font-size: 13px;
+  }
+  .header { padding: 12px 14px 10px; background: #76243c; color: #fff; }
+  .header h2 { margin: 0; font-size: 15px; }
+  .header p { margin: 4px 0 0; font-size: 11px; opacity: 0.9; }
+  .toolbar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+  .mode-btn {
+    padding: 7px 6px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff;
+    color: #1e293b; font-size: 12px; font-weight: 600; cursor: pointer; text-align: center;
+  }
+  .mode-btn.active { background: #76243c; color: #fff; border-color: #76243c; }
+  .stats {
+    padding: 8px 12px; font-size: 12px; background: #f1f5f9; border-bottom: 1px solid #e2e8f0;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .badge { padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .badge.ok { background: #dcfce7; color: #166534; }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .content { flex: 1; overflow-y: auto; padding: 12px; }
+  .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 10px; background: #fff; }
+  .card h4 { margin: 0 0 8px; font-size: 13px; color: #76243c; }
+  .field { margin-bottom: 7px; }
+  .field label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+  .field input, .field select {
+    width: 100%; padding: 5px 7px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  button.btn {
+    padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer;
+    font-size: 12px; font-weight: 600; background: #76243c; color: #fff;
+  }
+  button.btn.secondary { background: #334155; }
+  button.btn.danger { background: #dc2626; }
+  button.btn.outline { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+  .footer { padding: 10px 12px; border-top: 1px solid #e2e8f0; background: #f8fafc; display: flex; flex-wrap: wrap; gap: 6px; }
+  .node-tag {
+    background: #1e293b; color: #fff; border: 1px solid #fff; border-radius: 4px;
+    padding: 1px 5px; font-size: 10px; font-weight: 700; white-space: nowrap;
+  }
+  .node-tag.entrance { background: #76243c; }
+  .edge-tag {
+    background: rgba(15, 118, 110, 0.9); color: #fff; border: none; border-radius: 4px;
+    padding: 1px 4px; font-size: 10px; font-weight: 700;
+  }
+  .hint { font-size: 12px; color: #475569; line-height: 1.45; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="sidebar">
+  <div class="header">
+    <h2>UTM Campus Walkway Graph Builder</h2>
+    <p>Draw clean pedestrian nodes &amp; edges on satellite map, then export CSVs.</p>
+  </div>
+
+  <div class="toolbar">
+    <button type="button" class="mode-btn active" data-mode="select">1. Select / Drag</button>
+    <button type="button" class="mode-btn" data-mode="add-node">2. + Add Node</button>
+    <button type="button" class="mode-btn" data-mode="add-edge">3. + Connect Edge</button>
+  </div>
+
+  <div class="stats">
+    <span id="counts-text">0 nodes, 0 edges</span>
+    <span id="conn-badge" class="badge warn">Checking...</span>
+  </div>
+
+  <div class="content">
+    <div id="mode-hint" class="card hint">
+      Click any pin or line to edit it. Drag any pin to fine-tune its exact entrance or junction position on the satellite map.
+    </div>
+
+    <div id="editor-area"></div>
+
+    <div class="card">
+      <h4>Quick Controls</h4>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="toggle-labels" checked /> Show node &amp; edge IDs on map
+        </label>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn outline" id="btn-fit">Fit Campus</button>
+        <button type="button" class="btn outline" id="btn-gps">My GPS</button>
+        <button type="button" class="btn outline" id="btn-reset-starter">Reset to 5-Building Starter</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <button type="button" class="btn" id="btn-export-csv" style="flex:1;">Export 3 CSVs (Survey Ready)</button>
+    <button type="button" class="btn secondary" id="btn-export-json">Save JSON</button>
+    <label class="btn outline" style="margin:0;cursor:pointer;">
+      Load JSON <input type="file" id="file-import-json" accept=".json" style="display:none;" />
+    </label>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'utm_iars_graph_builder_v1';
+
+const BUILDINGS = [
+  { building_id: 'N28A', name: 'N28A (Faculty of Computing)', lift_available: 'yes', notes: 'Verify lift status & hours on site' },
+  { building_id: 'N28', name: 'N28 (Faculty of Computing)', lift_available: 'yes', notes: 'Verify lift hours on site' },
+  { building_id: 'N24', name: 'N24', lift_available: 'unknown', notes: 'Verify entrances, ramps & lifts on site' },
+  { building_id: 'OSMAN', name: 'Nasi Kandar Osman', lift_available: 'no', notes: 'Single-storey dining area; verify step-free access' },
+  { building_id: 'UTM_DIGITAL', name: 'UTM Digital (D07 CICT)', lift_available: 'unknown', notes: 'Verify main entrance & lift hours on site' }
+];
+
+function starterState() {
+  return {
+    nodes: [
+      { node_id: 'N28A_ENT', name: 'N28A Main Entrance', node_type: 'entrance', building_id: 'N28A', level: 1, lat: 1.564727, lon: 103.637297, notes: 'Measured entrance' },
+      { node_id: 'N28_ENT', name: 'N28 Main Entrance', node_type: 'entrance', building_id: 'N28', level: 1, lat: 1.563941, lon: 103.638064, notes: 'Measured entrance' },
+      { node_id: 'N24_ENT', name: 'N24 Entrance', node_type: 'entrance', building_id: 'N24', level: 0, lat: 1.562968, lon: 103.639172, notes: 'Drag pin to exact entrance' },
+      { node_id: 'OSMAN_ENT', name: 'Nasi Kandar Osman Entrance', node_type: 'entrance', building_id: 'OSMAN', level: 0, lat: 1.562668, lon: 103.639947, notes: 'Drag pin to exact entrance' },
+      { node_id: 'UTM_DIGITAL_ENT', name: 'UTM Digital Entrance', node_type: 'entrance', building_id: 'UTM_DIGITAL', level: 0, lat: 1.562515, lon: 103.638907, notes: 'Drag pin to exact entrance' },
+      { node_id: 'PARK_N28', name: 'Parking Junction below N28', node_type: 'junction', building_id: '', level: 0, lat: 1.564130, lon: 103.637960, notes: 'Outdoor junction between N28 and N28A' },
+      { node_id: 'N28_BRIDGE', name: 'N28 Bridge End', node_type: 'junction', building_id: 'N28', level: 1, lat: 1.564200, lon: 103.637850, notes: 'Covered bridge start' },
+      { node_id: 'N28A_L2', name: 'N28A Level 2 Bridge Landing', node_type: 'junction', building_id: 'N28A', level: 2, lat: 1.564600, lon: 103.637400, notes: 'Bridge landing above N28A lobby' }
+    ],
+    edges: [
+      { edge_id: 'E01', from_node: 'N28_ENT', to_node: 'PARK_N28', distance_m: 26.0, stairs: 'yes', stair_count: '12', ramp: 'no', slope_deg: '0', width_m: '2.0', surface: 'smooth_paved', covered: 'no', obstacles: '', notes: 'Outdoor stairs down to parking' },
+      { edge_id: 'E02', from_node: 'PARK_N28', to_node: 'N28A_ENT', distance_m: 110.0, stairs: 'no', stair_count: '', ramp: 'no', slope_deg: '1.0', width_m: '3.0', surface: 'smooth_paved', covered: 'no', obstacles: '', notes: 'Walkway across parking area' },
+      { edge_id: 'E03', from_node: 'N28_ENT', to_node: 'N28_BRIDGE', distance_m: 50.0, stairs: 'no', stair_count: '', ramp: 'no', slope_deg: '0', width_m: '2.0', surface: 'smooth_paved', covered: 'yes', obstacles: '', notes: 'N28 indoor corridor to bridge' },
+      { edge_id: 'E04', from_node: 'N28_BRIDGE', to_node: 'N28A_L2', distance_m: 72.0, stairs: 'no', stair_count: '', ramp: 'no', slope_deg: '0', width_m: '2.5', surface: 'smooth_paved', covered: 'partial', obstacles: '', notes: 'Covered connecting bridge' },
+      { edge_id: 'E05', from_node: 'N28A_L2', to_node: 'N28A_ENT', distance_m: 23.0, stairs: 'yes', stair_count: '12', ramp: 'no', slope_deg: '0', width_m: '1.5', surface: 'smooth_paved', covered: 'yes', obstacles: '', notes: 'N28A indoor stairs L2 to L1' }
+    ]
+  };
+}
+
+function haversineM(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2)**2;
+  return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
+}
+
+function loadScript(src, onLoad, onError) {
+  const s = document.createElement('script');
+  s.src = src; s.async = true; s.onload = onLoad; s.onerror = onError;
+  document.head.appendChild(s);
+}
+
+function ensureLeaflet(cb) {
+  if (window.L && typeof window.L.map === 'function') { cb(); return; }
+  loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', cb, () =>
+    loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', cb)
+  );
+}
+
+ensureLeaflet(() => {
+  let state = null;
+  try { state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch {}
+  if (!state || !Array.isArray(state.nodes) || !Array.isArray(state.edges)) state = starterState();
+
+  let mode = 'select';
+  let selected = null; // { type: 'node'|'edge', id: string }
+  let pendingFromNode = null;
+  let showLabels = true;
+
+  const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 20, attribution: 'Tiles &copy; Esri'
+  });
+  const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 20, attribution: '&copy; OpenStreetMap contributors'
+  });
+
+  const map = L.map('map', { center: [1.5636, 103.6386], zoom: 17, zoomControl: false, layers: [satLayer] });
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  L.control.layers({ 'Satellite (Esri)': satLayer, 'Street Map (OSM)': osmLayer }, null, { position: 'topright' }).addTo(map);
+
+  const graphLayer = L.layerGroup().addTo(map);
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  function nextId(prefix, existingIds) {
+    let n = 1;
+    while (existingIds.has(`${prefix}${String(n).padStart(2, '0')}`)) n++;
+    return `${prefix}${String(n).padStart(2, '0')}`;
+  }
+
+  function checkConnectivity() {
+    const bEntrances = BUILDINGS.map(b => state.nodes.find(n => n.building_id === b.building_id)).filter(Boolean);
+    if (bEntrances.length < BUILDINGS.length) return { ok: false, text: `Missing ${BUILDINGS.length - bEntrances.length} building pin(s)` };
+    const adj = {};
+    state.nodes.forEach(n => { adj[n.node_id] = []; });
+    state.edges.forEach(e => {
+      if (adj[e.from_node]) adj[e.from_node].push(e.to_node);
+      if (adj[e.to_node]) adj[e.to_node].push(e.from_node);
+    });
+    const visited = new Set();
+    const stack = [bEntrances[0].node_id];
+    while (stack.length) {
+      const cur = stack.pop();
+      if (visited.has(cur)) continue;
+      visited.add(cur);
+      (adj[cur] || []).forEach(nb => { if (!visited.has(nb)) stack.push(nb); });
+    }
+    const reached = bEntrances.filter(n => visited.has(n.node_id)).length;
+    return reached === BUILDINGS.length
+      ? { ok: true, text: 'All 5 buildings connected' }
+      : { ok: false, text: `${reached}/5 buildings connected` };
+  }
+
+  function updateStats() {
+    document.getElementById('counts-text').textContent = `${state.nodes.length} nodes, ${state.edges.length} edges`;
+    const c = checkConnectivity();
+    const badge = document.getElementById('conn-badge');
+    badge.textContent = c.text;
+    badge.className = `badge ${c.ok ? 'ok' : 'warn'}`;
+  }
+
+  function renderEditor() {
+    const area = document.getElementById('editor-area');
+    area.innerHTML = '';
+    if (!selected) return;
+
+    if (selected.type === 'node') {
+      const node = state.nodes.find(n => n.node_id === selected.id);
+      if (!node) return;
+      const bOpts = ['<option value="">(None - Junction)</option>'].concat(
+        BUILDINGS.map(b => `<option value="${b.building_id}" ${node.building_id === b.building_id ? 'selected' : ''}>${b.building_id} - ${b.name}</option>`)
+      ).join('');
+      area.innerHTML = `
+        <div class="card">
+          <h4>Edit Node: ${node.node_id}</h4>
+          <div class="grid2">
+            <div class="field"><label>Node ID</label><input id="ed-nid" value="${node.node_id}" /></div>
+            <div class="field"><label>Type</label>
+              <select id="ed-ntype">
+                <option value="junction" ${node.node_type === 'junction' ? 'selected' : ''}>junction</option>
+                <option value="entrance" ${node.node_type === 'entrance' ? 'selected' : ''}>entrance</option>
+                <option value="building" ${node.node_type === 'building' ? 'selected' : ''}>building</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label>Name</label><input id="ed-nname" value="${node.name || ''}" /></div>
+          <div class="grid2">
+            <div class="field"><label>Building</label><select id="ed-nbldg">${bOpts}</select></div>
+            <div class="field"><label>Floor Level</label><input id="ed-nlevel" type="number" value="${node.level ?? 0}" /></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label>Latitude</label><input id="ed-nlat" type="number" step="0.000001" value="${node.lat}" /></div>
+            <div class="field"><label>Longitude</label><input id="ed-nlon" type="number" step="0.000001" value="${node.lon}" /></div>
+          </div>
+          <div class="field"><label>Notes</label><input id="ed-nnotes" value="${node.notes || ''}" /></div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="btn-save-node">Apply</button>
+            <button type="button" class="btn danger" id="btn-del-node">Delete Node</button>
+          </div>
+        </div>`;
+
+      document.getElementById('btn-save-node').onclick = () => {
+        const newId = document.getElementById('ed-nid').value.trim();
+        if (!newId) return;
+        if (newId !== node.node_id && state.nodes.some(n => n.node_id === newId)) {
+          alert('Node ID already exists.'); return;
+        }
+        const oldId = node.node_id;
+        node.node_id = newId;
+        node.node_type = document.getElementById('ed-ntype').value;
+        node.name = document.getElementById('ed-nname').value.trim();
+        node.building_id = document.getElementById('ed-nbldg').value;
+        node.level = parseInt(document.getElementById('ed-nlevel').value || '0', 10);
+        node.lat = parseFloat(document.getElementById('ed-nlat').value);
+        node.lon = parseFloat(document.getElementById('ed-nlon').value);
+        node.notes = document.getElementById('ed-nnotes').value.trim();
+        if (oldId !== newId) {
+          state.edges.forEach(e => {
+            if (e.from_node === oldId) e.from_node = newId;
+            if (e.to_node === oldId) e.to_node = newId;
+          });
+          selected.id = newId;
+        }
+        saveState(); redraw();
+      };
+      document.getElementById('btn-del-node').onclick = () => {
+        state.nodes = state.nodes.filter(n => n.node_id !== node.node_id);
+        state.edges = state.edges.filter(e => e.from_node !== node.node_id && e.to_node !== node.node_id);
+        selected = null;
+        saveState(); redraw(); renderEditor();
+      };
+    }
+
+    if (selected.type === 'edge') {
+      const edge = state.edges.find(e => e.edge_id === selected.id);
+      if (!edge) return;
+      const nA = state.nodes.find(n => n.node_id === edge.from_node);
+      const nB = state.nodes.find(n => n.node_id === edge.to_node);
+      const minD = (nA && nB) ? haversineM(nA.lat, nA.lon, nB.lat, nB.lon) : 1;
+      const selOpt = (cur, vals) => vals.map(v => `<option value="${v}" ${(cur || '') === v ? 'selected' : ''}>${v || '(blank / survey later)'}</option>`).join('');
+
+      area.innerHTML = `
+        <div class="card">
+          <h4>Edit Edge: ${edge.edge_id} (${edge.from_node} &rarr; ${edge.to_node})</h4>
+          <div class="grid2">
+            <div class="field"><label>Edge ID</label><input id="ed-eid" value="${edge.edge_id}" /></div>
+            <div class="field"><label>Distance (m, min ${minD})</label><input id="ed-edist" type="number" step="0.1" value="${edge.distance_m}" /></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label>Stairs</label><select id="ed-estairs">${selOpt(edge.stairs, ['', 'no', 'yes'])}</select></div>
+            <div class="field"><label>Stair Count</label><input id="ed-ecount" type="number" value="${edge.stair_count || ''}" placeholder="if stairs=yes" /></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label>Ramp</label><select id="ed-eramp">${selOpt(edge.ramp, ['', 'no', 'yes'])}</select></div>
+            <div class="field"><label>Covered (Rain)</label><select id="ed-ecover">${selOpt(edge.covered, ['', 'yes', 'partial', 'no'])}</select></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label>Slope (deg)</label><input id="ed-eslope" type="number" step="0.1" value="${edge.slope_deg || ''}" placeholder="survey on site" /></div>
+            <div class="field"><label>Width (m)</label><input id="ed-ewidth" type="number" step="0.1" value="${edge.width_m || ''}" placeholder="survey on site" /></div>
+          </div>
+          <div class="field"><label>Surface</label>
+            <select id="ed-esurf">${selOpt(edge.surface, ['', 'smooth_paved', 'rough_paved', 'tiles', 'gravel', 'grass', 'dirt'])}</select>
+          </div>
+          <div class="field"><label>Notes</label><input id="ed-enotes" value="${edge.notes || ''}" placeholder="e.g. Covered walkway beside N28" /></div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="btn-save-edge">Apply</button>
+            <button type="button" class="btn danger" id="btn-del-edge">Delete Edge</button>
+          </div>
+        </div>`;
+
+      document.getElementById('btn-save-edge').onclick = () => {
+        const newId = document.getElementById('ed-eid').value.trim();
+        if (!newId) return;
+        if (newId !== edge.edge_id && state.edges.some(e => e.edge_id === newId)) {
+          alert('Edge ID already exists.'); return;
+        }
+        edge.edge_id = newId;
+        edge.distance_m = Math.max(minD, parseFloat(document.getElementById('ed-edist').value) || minD);
+        edge.stairs = document.getElementById('ed-estairs').value;
+        edge.stair_count = document.getElementById('ed-ecount').value.trim();
+        edge.ramp = document.getElementById('ed-eramp').value;
+        edge.covered = document.getElementById('ed-ecover').value;
+        edge.slope_deg = document.getElementById('ed-eslope').value.trim();
+        edge.width_m = document.getElementById('ed-ewidth').value.trim();
+        edge.surface = document.getElementById('ed-esurf').value;
+        edge.notes = document.getElementById('ed-enotes').value.trim();
+        selected.id = newId;
+        saveState(); redraw();
+      };
+      document.getElementById('btn-del-edge').onclick = () => {
+        state.edges = state.edges.filter(e => e.edge_id !== edge.edge_id);
+        selected = null;
+        saveState(); redraw(); renderEditor();
+      };
+    }
+  }
+
+  function redraw() {
+    graphLayer.clearLayers();
+    const nodeMap = new Map(state.nodes.map(n => [n.node_id, n]));
+
+    state.edges.forEach(e => {
+      const a = nodeMap.get(e.from_node), b = nodeMap.get(e.to_node);
+      if (!a || !b) return;
+      const isSel = selected && selected.type === 'edge' && selected.id === e.edge_id;
+      const color = isSel ? '#eab308' : e.stairs === 'yes' ? '#dc2626' : e.covered === 'yes' ? '#0f766e' : '#38bdf8';
+      const line = L.polyline([[a.lat, a.lon], [b.lat, b.lon]], { color, weight: isSel ? 9 : 6, opacity: 0.92 }).addTo(graphLayer);
+      line.on('click', ev => {
+        L.DomEvent.stopPropagation(ev);
+        selected = { type: 'edge', id: e.edge_id };
+        redraw(); renderEditor();
+      });
+      if (showLabels) {
+        const mid = [(a.lat + b.lat) / 2, (a.lon + b.lon) / 2];
+        L.tooltip({ permanent: true, direction: 'center', className: 'edge-tag' })
+          .setLatLng(mid).setContent(`${e.edge_id} (${e.distance_m}m)`).addTo(graphLayer);
+      }
+    });
+
+    state.nodes.forEach(n => {
+      const isSel = (selected && selected.type === 'node' && selected.id === n.node_id) || pendingFromNode === n.node_id;
+      const isEnt = n.node_type === 'entrance' || Boolean(n.building_id);
+      const iconHtml = `<div style="width:${isSel ? 18 : 14}px;height:${isSel ? 18 : 14}px;border-radius:50%;background:${isSel ? '#eab308' : isEnt ? '#76243c' : '#1e293b'};border:2.5px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,0.45);"></div>`;
+      const marker = L.marker([n.lat, n.lon], {
+        draggable: mode === 'select',
+        icon: L.divIcon({ className: '', html: iconHtml, iconSize: [18, 18], iconAnchor: [9, 9] })
+      }).addTo(graphLayer);
+
+      if (showLabels) {
+        marker.bindTooltip(n.node_id, {
+          permanent: true, direction: 'top', offset: [0, -8],
+          className: `node-tag ${isEnt ? 'entrance' : ''}`
+        });
+      }
+
+      marker.on('dragend', () => {
+        const pos = marker.getLatLng();
+        n.lat = Math.round(pos.lat * 1e6) / 1e6;
+        n.lon = Math.round(pos.lng * 1e6) / 1e6;
+        state.edges.forEach(e => {
+          if (e.from_node === n.node_id || e.to_node === n.node_id) {
+            const na = nodeMap.get(e.from_node), nb = nodeMap.get(e.to_node);
+            if (na && nb) e.distance_m = Math.max(1.0, Math.round(haversineM(na.lat, na.lon, nb.lat, nb.lon) * 1.05 * 10) / 10);
+          }
+        });
+        selected = { type: 'node', id: n.node_id };
+        saveState(); redraw(); renderEditor();
+      });
+
+      marker.on('click', ev => {
+        L.DomEvent.stopPropagation(ev);
+        if (mode === 'add-edge') {
+          if (!pendingFromNode) {
+            pendingFromNode = n.node_id;
+            document.getElementById('mode-hint').textContent = `Start node: ${n.node_id}. Now click the second node to connect an edge.`;
+            redraw();
+          } else if (pendingFromNode === n.node_id) {
+            pendingFromNode = null;
+            document.getElementById('mode-hint').textContent = 'Selection cancelled. Click a start node to connect an edge.';
+            redraw();
+          } else {
+            const nA = nodeMap.get(pendingFromNode);
+            const dist = Math.max(1.0, Math.round(haversineM(nA.lat, nA.lon, n.lat, n.lon) * 1.05 * 10) / 10);
+            const eid = nextId('E', new Set(state.edges.map(e => e.edge_id)));
+            state.edges.push({
+              edge_id: eid, from_node: pendingFromNode, to_node: n.node_id, distance_m: dist,
+              stairs: '', stair_count: '', ramp: '', slope_deg: '', width_m: '', surface: '', covered: '', obstacles: '', notes: ''
+            });
+            pendingFromNode = null;
+            selected = { type: 'edge', id: eid };
+            document.getElementById('mode-hint').textContent = `Created ${eid} (${dist} m). Fill known attributes below or click another start node.`;
+            saveState(); redraw(); renderEditor();
+          }
+          return;
+        }
+        selected = { type: 'node', id: n.node_id };
+        redraw(); renderEditor();
+      });
+    });
+
+    updateStats();
+  }
+
+  map.on('click', ev => {
+    if (mode !== 'add-node') return;
+    const jid = nextId('J', new Set(state.nodes.map(n => n.node_id)));
+    const lat = Math.round(ev.latlng.lat * 1e6) / 1e6;
+    const lon = Math.round(ev.latlng.lng * 1e6) / 1e6;
+    state.nodes.push({
+      node_id: jid, name: `Junction ${jid}`, node_type: 'junction', building_id: '', level: 0, lat, lon, notes: ''
+    });
+    selected = { type: 'node', id: jid };
+    saveState(); redraw(); renderEditor();
+  });
+
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      mode = btn.dataset.mode;
+      pendingFromNode = null;
+      const hint = document.getElementById('mode-hint');
+      if (mode === 'select') hint.textContent = 'Click any pin or line to edit it. Drag any pin to adjust its exact position.';
+      if (mode === 'add-node') hint.textContent = 'Click anywhere on the map to place a new walkway junction or entrance node.';
+      if (mode === 'add-edge') hint.textContent = 'Click the first node, then click the second node to create a connected walkway edge.';
+      redraw();
+    });
+  });
+
+  document.getElementById('toggle-labels').onchange = ev => { showLabels = ev.target.checked; redraw(); };
+  document.getElementById('btn-fit').onclick = () => {
+    if (state.nodes.length) map.fitBounds(L.latLngBounds(state.nodes.map(n => [n.lat, n.lon])), { padding: [60, 60] });
+  };
+  document.getElementById('btn-reset-starter').onclick = () => {
+    if (!confirm('Reset graph back to the 5-building starter template?')) return;
+    state = starterState(); selected = null; pendingFromNode = null;
+    saveState(); redraw(); renderEditor();
+  };
+
+  let gpsMarker = null;
+  document.getElementById('btn-gps').onclick = () => {
+    if (!navigator.geolocation) { alert('Geolocation not supported.'); return; }
+    navigator.geolocation.getCurrentPosition(pos => {
+      const pt = [pos.coords.latitude, pos.coords.longitude];
+      if (!gpsMarker) gpsMarker = L.circleMarker(pt, { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(map);
+      else gpsMarker.setLatLng(pt);
+      map.setView(pt, 18);
+    }, err => alert('GPS error: ' + err.message), { enableHighAccuracy: true });
+  };
+
+  function csvEscape(v) {
+    const s = v == null ? '' : String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+  function downloadText(filename, text) {
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  document.getElementById('btn-export-csv').onclick = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const nHeaders = ['node_id','name','node_type','building_id','lat','lon','source','osm_ref','observed_date','verification_status','notes'];
+    const nRows = [nHeaders.join(',')].concat(state.nodes.map(n => [
+      n.node_id, n.name, n.node_type, n.building_id || '', n.lat, n.lon, 'field_survey', '', today, 'unverified', n.notes || ''
+    ].map(csvEscape).join(',')));
+
+    const eHeaders = ['edge_id','from_node','to_node','distance_m','stairs','stair_count','ramp','slope_deg','width_m','surface','covered','obstacles','source','osm_ref','observed_date','verification_status','surveyor','notes'];
+    const eRows = [eHeaders.join(',')].concat(state.edges.map(e => [
+      e.edge_id, e.from_node, e.to_node, e.distance_m, e.stairs || '', e.stair_count || '', e.ramp || '',
+      e.slope_deg || '', e.width_m || '', e.surface || '', e.covered || '', e.obstacles || '',
+      'field_survey', '', today, 'unverified', '', e.notes || ''
+    ].map(csvEscape).join(',')));
+
+    const bHeaders = ['building_id','name','entrance_node_ids','lift_available','lift_open','lift_close','lift_days','ramp_locations','source','observed_date','verification_status','notes'];
+    const bRows = [bHeaders.join(',')].concat(BUILDINGS.map(b => {
+      const ents = state.nodes.filter(n => n.building_id === b.building_id).map(n => n.node_id).join(';');
+      return [b.building_id, b.name, ents, b.lift_available, '', '', '', '', 'field_survey', today, 'unverified', b.notes].map(csvEscape).join(',');
+    }));
+
+    downloadText('nodes.csv', nRows.join('\n') + '\n');
+    setTimeout(() => downloadText('edges.csv', eRows.join('\n') + '\n'), 250);
+    setTimeout(() => downloadText('buildings.csv', bRows.join('\n') + '\n'), 500);
+  };
+
+  document.getElementById('btn-export-json').onclick = () => {
+    downloadText('campus_walkway_draft.json', JSON.stringify(state, null, 2));
+  };
+  document.getElementById('file-import-json').onchange = ev => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!Array.isArray(parsed.nodes) || !Array.isArray(parsed.edges)) throw new Error('Invalid JSON structure');
+        state = parsed; selected = null; saveState(); redraw(); renderEditor();
+      } catch (err) { alert('Could not load JSON: ' + err.message); }
+    };
+    reader.readAsText(file);
+  };
+
+  redraw();
+  if (state.nodes.length) map.fitBounds(L.latLngBounds(state.nodes.map(n => [n.lat, n.lon])), { padding: [60, 60] });
+});
+</script>
+</body>
+</html>
