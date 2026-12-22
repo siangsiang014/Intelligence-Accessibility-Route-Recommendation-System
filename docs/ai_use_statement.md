@@ -4,3 +4,31 @@ AI assistance was used to prepare the initial directory scaffold and draft
 project documentation. Record subsequent AI assistance, human verification and
 corrections before submission, following the course disclosure requirements.
 Do not claim that scaffold placeholders are implemented or evaluated features.
+
+## Issue #4 — cognitive engine (app/cognitive)
+
+- **Tool**: Claude Code (Anthropic), used as a coding assistant across
+  multiple working sessions on the `feature/cognitive-engine` branch.
+- **Purpose**: implementing the cognitive engine in `app/cognitive/`
+  (GitHub Issue #4) so `POST /api/route` uses it instead of the backend
+  fallback router.
+- **Material generated**: the modules `mobility_profiles.py`,
+  `rule_engine.py`, `membership_functions.py`, `fuzzy_rules.py`,
+  `fuzzy_engine.py`, `dijkstra.py`, `astar.py`, `explanation.py`,
+  `route_engine.py`, `knowledge_base.py` and `frames.py`; the tests
+  `test_rule_engine.py`, `test_fuzzy_engine.py`, `test_astar.py` and
+  `test_routing.py`; and the documentation `docs/rule_base.md` and
+  `docs/fuzzy_design.md`.
+- **How it was used**: the work was done incrementally over several
+  sessions (hard rules first, then search, then the fuzzy engine, then
+  wiring and integration tests, then alignment with the Design report
+  Tables 3.2–3.4 and rule R8). The Design report is the specification:
+  the report's hard-rule table, Table 3.3 parameters and Table 3.4 rule
+  base were transcribed into code, and deviations found during
+  implementation (e.g. membership-function coverage gaps discovered by
+  the rule-totality grid sweep) were corrected in the code, not the
+  report.
+- **Verification**: full pytest suite (88 tests passing, including the
+  23 pre-existing backend tests) plus manual review of the modules,
+  tests and documentation by **Muhammad Aniq bin Ahmad Iskander**.
+- **Responsible member**: Muhammad Aniq bin Ahmad Iskander.
