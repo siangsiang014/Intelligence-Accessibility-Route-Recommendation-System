@@ -16,6 +16,16 @@ def _row_to_dict(row: sqlite3.Row | None) -> dict[str, Any] | None:
     return dict(row) if row is not None else None
 
 
+def clear_graph_data(conn: sqlite3.Connection, *, clear_reports: bool = True) -> None:
+    """Remove existing edges, nodes, buildings (and optionally reports) before a clean import."""
+    if clear_reports:
+        conn.execute("DELETE FROM reports")
+    conn.execute("DELETE FROM edges")
+    conn.execute("DELETE FROM nodes")
+    conn.execute("DELETE FROM buildings")
+    conn.commit()
+
+
 # ---------------------------------------------------------------------------
 # Buildings (Frames)
 # ---------------------------------------------------------------------------

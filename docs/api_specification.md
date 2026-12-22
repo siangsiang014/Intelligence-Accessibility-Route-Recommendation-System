@@ -14,7 +14,7 @@ Backend (Member 2), Cognitive Engine (Member 1) and Data Layer (Member 4).
 - **Weather / Rain**: accepts `weather` (`"clear"` or `"raining"`), `rain` (boolean, per Section 3.4), or `raining` (boolean).
 - **Query time**: optional `query_time` (or `time`) in `"HH:MM"` 24-hour format (defaults to current server local time), used by hard rule **R6** to evaluate lift/edge operating hours.
 - **Stale data threshold**: edges surveyed more than **183 days** ago (or undated) trigger a staleness warning (`DATA_STALE_DAYS = 183`).
-- **Missing data semantics**: unknown or unverified attributes are never assumed to be accessible; edges remain usable unless excluded by hard rules **R1–R7**, and emit explicit warnings.
+- **Missing data semantics**: unknown or unverified attributes are never assumed to be accessible; edges remain usable unless excluded by hard rules **R1–R8** (including wheelchair disputed-data exclusion), and emit explicit warnings.
 - **Privacy**: Foreground GPS tracking stays in the browser. The backend never stores personal location history.
 - **Error envelope**:
 
@@ -32,14 +32,19 @@ Backend (Member 2), Cognitive Engine (Member 1) and Data Layer (Member 4).
 
 ### 1. `GET /api/locations`
 
-Returns selectable campus nodes enriched with building frame details (entrances with main entrance first, step-free entrances, lift availability/hours, ramps, and accessible toilet).
+Returns selectable campus nodes enriched with building frame details (entrances with main entrance first, step-free entrances, lift availability/hours, ramps, and accessible toilet). Each entry uses its unique `node_id` as `id` so buildings with multiple entrances remain individually selectable.
+
+Optional query parameter `?include_junctions=true|false`:
+- Omitted (default): hides unnamed raw transit junctions (where `node_type == "junction"`, `building_id` is null, and `name == node_id`) while keeping named campus landmarks and all building/entrance nodes.
+- `true`: returns all nodes including raw transit junctions.
+- `false`: strictly excludes all `junction` nodes.
 
 **Response `200 OK`**:
 ```json
 {
   "locations": [
     {
-      "id": "N28A",
+      "id": "N28A_ENT",
       "node_id": "N28A_ENT",
       "name": "N28A Entrance",
       "description": "Faculty of Computing (N28A)",
@@ -72,7 +77,7 @@ Returns campus edges as a GeoJSON `FeatureCollection` with accessibility attribu
 
 ### 3. `GET /api/profiles`
 
-Returns the four supported mobility profiles (`wheelchair`, `crutch`, `stroller`, `pedestrian`) and their constraint summaries aligned with Rules **R1–R7**.
+Returns the four supported mobility profiles (`wheelchair`, `crutch`, `stroller`, `pedestrian`) and their constraint summaries aligned with Rules **R1–R8**.
 
 ### 4. `POST /api/locations/nearest`
 
@@ -86,7 +91,7 @@ Computes an accessible route following the Design Section 3.4 pipeline:
 1. Validate start, destination, profile, rain/weather, and time; convert building IDs to their first listed entrance node.
 2. If start and destination resolve to the same node, return `200 OK` immediately with `distance_m: 0.0`.
 3. Compute the distance-only Dijkstra baseline (removing only blocked walkways and broken lifts).
-4. Filter edges using hard rules **R1–R7** (`width < 0.815 m` for wheelchair R7, uncut kerbs R2/R4, stairs R1/R3, blocked R5, broken/closed lift R6) and run admissible A\*.
+4. Filter edges using hard rules **R1–R8** (`width < 0.815 m` for wheelchair R7, `slope > 8 deg` for wheelchair R8, wheelchair disputed-edge exclusion, uncut kerbs R2/R4, stairs R1/R3, blocked R5, broken/closed lift R6) and run admissible A\*.
 5. If the route uses a lift edge, compute a lift-free backup route (`alternative_route`). If a lift on the route has a pending unverified barrier report, show the backup route first and place the lift route in `alternative_route`.
 6. If no route exists, never relax hard rules: return `reachable: false` with `blocking_barriers` on the shortest path and `nearest_reachable_node`.
 7. Generate template-based explanation (distance delta, avoided barriers, covered share) and warnings (difficult segments `>= 2.0`, unverified/incomplete edges, stale `> 183 days` edges, lift dependency, pending reports).
@@ -106,7 +111,7 @@ Computes an accessible route following the Design Section 3.4 pipeline:
 ```json
 {
   "reachable": true,
-  "engine": "backend_fallback_astar",
+  "engine": "cognitive_astar",
   "start": "N28A",
   "destination": "UTM_DIGITAL",
   "profile": "wheelchair",
@@ -147,7 +152,7 @@ Computes an accessible route following the Design Section 3.4 pipeline:
 ```json
 {
   "reachable": false,
-  "engine": "backend_fallback_astar",
+  "engine": "cognitive_astar",
   "start": "N28A",
   "destination": "N28",
   "profile": "wheelchair",
@@ -191,10 +196,10 @@ Lists submitted reports. Optional query parameter `?status=pending|approved|reje
 
 ### 9. `PATCH /api/admin/reports/<report_id>` (Admin session required)
 
-Approves, rejects, or resolves a report and synchronizes paired bidirectional edges (`edge_id` and `edge_id_REV`):
-- `action: "approve"`:
+Approves, rejects, or resolves a report and synchronizes paired bidirectional edges (`edge_id` and `edge_id_REV`). Enforces valid state transitions (`pending → approve|reject`, `approved → resolve`); invalid transitions return `409 Conflict` (`invalid_state_transition`):
+- `action: "approve"` (from `pending` only):
   - For `issue_type == "broken_lift"`, sets `edges.in_service = 0` (**R6**).
   - For other edge reports, sets `edges.is_blocked = 1` (**R5**).
   - Triggers cognitive engine cache refresh if registered.
-- `action: "reject"` → marks report `rejected`; graph unchanged.
-- `action: "resolve"` → marks report `resolved`; restores `in_service = 1` or `is_blocked = 0` once no other approved reports of that category remain on the edge pair, and triggers cognitive cache refresh.
+- `action: "reject"` (from `pending` only) → marks report `rejected`; graph unchanged.
+- `action: "resolve"` (from `approved` only) → marks report `resolved`; restores `in_service = 1` or `is_blocked = 0` once no other approved reports of that category remain on the edge pair, and triggers cognitive cache refresh.

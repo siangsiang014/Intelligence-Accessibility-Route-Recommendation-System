@@ -536,7 +536,9 @@ def import_csv_dir(
     edges_file = directory / "edges.csv"
     if edges_file.exists():
         with edges_file.open(encoding="utf-8", newline="") as f:
-            for row in csv.DictReader(f):
+            raw_edge_rows = list(csv.DictReader(f))
+        explicit_edge_ids = {r["edge_id"].strip() for r in raw_edge_rows if r.get("edge_id")}
+        for row in raw_edge_rows:
                 edge_id = row["edge_id"].strip()
                 from_id = row["from_node"].strip()
                 to_id = row["to_node"].strip()
@@ -617,7 +619,11 @@ def import_csv_dir(
                 repository.upsert_edge(conn, base_record)
                 counts["edges"] += 1
 
-                if bidirectional:
+                if (
+                    bidirectional
+                    and not edge_id.endswith("_REV")
+                    and f"{edge_id}_REV" not in explicit_edge_ids
+                ):
                     rev_record = dict(base_record)
                     rev_record["edge_id"] = f"{edge_id}_REV"
                     rev_record["from_node"] = to_id
@@ -651,11 +657,18 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="For CSV import, do not auto-generate reverse edges.",
     )
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="Clear existing buildings, nodes, edges and reports before importing.",
+    )
     args = parser.parse_args(argv)
 
     conn = connect_db(args.db)
     try:
         apply_schema(conn)
+        if args.reset:
+            repository.clear_graph_data(conn, clear_reports=True)
         ensure_default_admin(conn, Config.ADMIN_USERNAME, Config.ADMIN_PASSWORD)
         if args.json_path:
             counts = import_sample_json(conn, args.json_path)

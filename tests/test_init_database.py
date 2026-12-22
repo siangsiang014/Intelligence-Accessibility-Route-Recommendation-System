@@ -10,7 +10,7 @@ import pytest
 from app.database import repository
 from app.database.connection import apply_schema, connect_db
 from app.services.location_service import haversine_m
-from scripts.init_database import import_csv_dir, import_sample_json
+from scripts.init_database import import_csv_dir, import_sample_json, main as init_db_main
 
 
 def test_import_sample_json_bidirectional(tmp_path: Path):
@@ -238,3 +238,38 @@ def test_apply_schema_migrates_legacy_database(tmp_path: Path):
         )
     finally:
         conn.close()
+
+
+def test_init_database_reset_clears_previous_graph_and_allows_wide_plaza(tmp_path: Path):
+    """Verify --reset removes prior graph records, avoids _REV_REV, and accepts >10 m widths."""
+    db_file = tmp_path / "reset_test.db"
+    repo_sample = Path(__file__).resolve().parent.parent / "data" / "sample" / "sample_graph.json"
+    assert init_db_main(["--db", str(db_file), "--json", str(repo_sample)]) == 0
+
+    csv_dir = tmp_path / "survey_csv"
+    csv_dir.mkdir()
+    (csv_dir / "nodes.csv").write_text(
+        "node_id,name,node_type,building_id,lat,lon,source,observed_date,verification_status\n"
+        "P1,Plaza North,entrance,,1.5640,103.6380,field_survey,2026-12-20,verified\n"
+        "P2,Plaza South,entrance,,1.5638,103.6380,field_survey,2026-12-20,verified\n",
+        encoding="utf-8",
+    )
+    (csv_dir / "edges.csv").write_text(
+        "edge_id,from_node,to_node,edge_type,distance_m,stairs,width_m,surface,kerb,covered,source,observed_date,verification_status\n"
+        "E_PLAZA,P1,P2,walkway,30.0,no,15.0,smooth_paved,none,no,field_survey,2026-12-20,verified\n"
+        "E_PLAZA_REV,P2,P1,walkway,30.0,no,15.0,smooth_paved,none,no,field_survey,2026-12-20,verified\n",
+        encoding="utf-8",
+    )
+
+    assert init_db_main(["--db", str(db_file), "--reset", "--csv-dir", str(csv_dir)]) == 0
+
+    conn = connect_db(db_file)
+    try:
+        nodes = repository.list_nodes(conn)
+        edges = repository.list_edges(conn)
+        assert {n["node_id"] for n in nodes} == {"P1", "P2"}
+        assert {e["edge_id"] for e in edges} == {"E_PLAZA", "E_PLAZA_REV"}
+        assert repository.get_edge(conn, "E_PLAZA")["width_m"] == 15.0
+    finally:
+        conn.close()
+

@@ -10,7 +10,11 @@ from werkzeug.security import check_password_hash
 
 from app.database import repository
 from app.database.connection import get_db
-from app.services.report_service import ReportNotFoundError, review_report
+from app.services.report_service import (
+    ReportNotFoundError,
+    ReportStateConflictError,
+    review_report,
+)
 from app.services.validation import (
     VALID_REPORT_STATUSES,
     ValidationError,
@@ -128,9 +132,20 @@ def patch_admin_report(report_id: int):
                 {
                     "error": "not_found",
                     "message": str(exc),
-                    "details": {"report_id": report_id},
+                    "details": {},
                 }
             ),
             404,
+        )
+    except ReportStateConflictError as exc:
+        return (
+            jsonify(
+                {
+                    "error": "invalid_state_transition",
+                    "message": str(exc),
+                    "details": {"status": str(exc)},
+                }
+            ),
+            409,
         )
     return jsonify(result), 200

@@ -10,7 +10,7 @@ from app.services.location_service import (
     get_pathways_geojson,
     get_selectable_locations,
 )
-from app.services.validation import validate_nearest_request
+from app.services.validation import ValidationError, validate_nearest_request
 
 locations_bp = Blueprint("locations_api", __name__)
 
@@ -18,7 +18,11 @@ MOBILITY_PROFILES = [
     {
         "id": "wheelchair",
         "label": "Wheelchair",
-        "description": "Excludes stairs (R1), uncut kerbs (R2) and paths narrower than 0.815 m (R7); minimises steep slopes and rough surfaces.",
+        "description": (
+            "Excludes stairs (R1), uncut kerbs (R2), paths narrower than 0.815 m (R7), "
+            "slopes steeper than 8 deg (R8) and disputed data; minimises moderate slopes "
+            "and rough surfaces."
+        ),
     },
     {
         "id": "crutch",
@@ -38,10 +42,35 @@ MOBILITY_PROFILES = [
 ]
 
 
+def _parse_optional_bool_param(name: str) -> bool | None:
+    raw = request.args.get(name)
+    if raw is None or raw.strip() == "":
+        return None
+    val = raw.strip().lower()
+    if val in ("true", "1", "yes"):
+        return True
+    if val in ("false", "0", "no"):
+        return False
+    raise ValidationError(
+        f"Invalid '{name}' query parameter.",
+        {name: f"Query parameter '{name}' must be 'true' or 'false'."},
+    )
+
+
 @locations_bp.get("/locations")
 def list_locations():
+    include_junctions = _parse_optional_bool_param("include_junctions")
     conn = get_db()
-    return jsonify({"locations": get_selectable_locations(conn)}), 200
+    return (
+        jsonify(
+            {
+                "locations": get_selectable_locations(
+                    conn, include_junctions=include_junctions
+                )
+            }
+        ),
+        200,
+    )
 
 
 @locations_bp.get("/pathways")

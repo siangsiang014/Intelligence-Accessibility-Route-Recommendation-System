@@ -421,3 +421,95 @@ def test_route_validation_errors(client):
         json={"start": "UNKNOWN_BLDG", "destination": "N28", "profile": "wheelchair"},
     )
     assert unknown_loc.status_code == 404
+
+    null_start = client.post(
+        "/api/route",
+        json={"start": None, "destination": "N28", "profile": "wheelchair"},
+    )
+    assert null_start.status_code == 400
+    assert "start" in null_start.get_json()["details"]
+
+    bool_coords = client.post(
+        "/api/locations/nearest",
+        json={"lat": True, "lon": 103.6373},
+    )
+    assert bool_coords.status_code == 400
+    assert "lat" in bool_coords.get_json()["details"]
+
+
+def test_locations_unique_ids_and_junction_filtering(app, client):
+    """Ensure multi-entrance buildings have unique IDs and raw transit junctions filter cleanly."""
+    recent = _recent_date(3)
+    conn = connect_db(app.config["DATABASE_PATH"])
+    try:
+        repository.upsert_node(
+            conn,
+            {
+                "node_id": "N28A_SIDE",
+                "name": "N28A Side Entrance",
+                "node_type": "entrance",
+                "building_id": "N28A",
+                "level": 1,
+                "lat": 1.564700,
+                "lon": 103.637350,
+                "source": "field_survey",
+                "observed_date": recent,
+                "verification_status": "verified",
+            },
+        )
+        repository.upsert_node(
+            conn,
+            {
+                "node_id": "OSM1471623412",
+                "name": "OSM1471623412",
+                "node_type": "junction",
+                "building_id": None,
+                "level": 0,
+                "lat": 1.564201,
+                "lon": 103.638773,
+                "source": "osm",
+                "observed_date": recent,
+                "verification_status": "unverified",
+            },
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    # Default: includes named J_RAMP and both N28A entrances with unique IDs, hides OSM1471623412
+    default_locs = client.get("/api/locations").get_json()["locations"]
+    ids = [loc["id"] for loc in default_locs]
+    assert len(ids) == len(set(ids))
+    assert "N28A_ENT" in ids and "N28A_SIDE" in ids
+    assert "J_RAMP" in ids
+    assert "OSM1471623412" not in ids
+
+    # include_junctions=true: includes raw transit junctions
+    all_locs = client.get("/api/locations?include_junctions=true").get_json()["locations"]
+    assert any(loc["node_id"] == "OSM1471623412" for loc in all_locs)
+
+    # include_junctions=false: excludes all junctions (including J_RAMP)
+    no_junc = client.get("/api/locations?include_junctions=false").get_json()["locations"]
+    assert all(loc["node_type"] != "junction" for loc in no_junc)
+
+    assert client.get("/api/locations?include_junctions=invalid").status_code == 400
+
+
+def test_difficult_threshold_forwarded_and_error_content_negotiation(app, client):
+    """Verify DIFFICULT_SEGMENT_THRESHOLD reaches the cognitive engine and HTML 404 stays HTML."""
+    app.config["DIFFICULT_SEGMENT_THRESHOLD"] = 1.0
+    res = client.post(
+        "/api/route",
+        json={"start": "N28A", "destination": "N28", "profile": "wheelchair", "rain": False},
+    ).get_json()
+    assert res["reachable"] is True
+    assert res["difficult_segments"] == len(res["edge_ids"])
+
+    api_404 = client.get("/api/unknown-endpoint")
+    assert api_404.status_code == 404
+    assert api_404.is_json
+
+    html_404 = client.get("/unknown-page", headers={"Accept": "text/html"})
+    assert html_404.status_code == 404
+    assert not html_404.is_json
+

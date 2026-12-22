@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS edges (
     ramp                 TEXT NOT NULL DEFAULT 'unknown'
                          CHECK (ramp IN ('yes', 'no', 'unknown')),
     slope_deg            REAL CHECK (slope_deg IS NULL OR (slope_deg >= 0 AND slope_deg <= 45)),
-    width_m              REAL CHECK (width_m IS NULL OR (width_m >= 0.3 AND width_m <= 10.0)),
+    width_m              REAL CHECK (width_m IS NULL OR (width_m >= 0.3 AND width_m <= 50.0)),
     surface              TEXT NOT NULL DEFAULT 'unknown'
                          CHECK (surface IN (
                              'smooth_paved', 'rough_paved', 'tiles', 'gravel', 'grass', 'dirt', 'unknown'

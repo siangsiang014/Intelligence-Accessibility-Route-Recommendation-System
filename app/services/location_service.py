@@ -23,13 +23,41 @@ def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2.0 * EARTH_RADIUS_M * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
 
 
-def get_selectable_locations(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """Return campus nodes enriched with their building frame facility details."""
+def _is_unnamed_transit_junction(node: dict[str, Any]) -> bool:
+    """Return True for raw transit junctions without a building or human-readable label."""
+    if node.get("node_type") != "junction" or node.get("building_id"):
+        return False
+    raw_name = str(node.get("name") or "").strip()
+    node_id = str(node.get("node_id") or "").strip()
+    return not raw_name or raw_name == node_id
+
+
+def get_selectable_locations(
+    conn: sqlite3.Connection,
+    *,
+    include_junctions: bool | None = None,
+) -> list[dict[str, Any]]:
+    """Return campus nodes enriched with their building frame facility details.
+
+    Args:
+        conn: Active SQLite connection.
+        include_junctions:
+            - `None` (default): include buildings, entrances, level nodes, and
+              named landmark junctions, while excluding unnamed raw transit
+              junctions (e.g. `OSM1471623412` where `name == node_id`).
+            - `True`: include all nodes, including raw transit junctions.
+            - `False`: strictly exclude all `junction` nodes.
+    """
     buildings_by_id = {b["building_id"]: b for b in repository.list_buildings(conn)}
     nodes = repository.list_nodes(conn)
 
     locations: list[dict[str, Any]] = []
     for node in nodes:
+        if include_junctions is False and node.get("node_type") == "junction":
+            continue
+        if include_junctions is None and _is_unnamed_transit_junction(node):
+            continue
+
         building = (
             buildings_by_id.get(node["building_id"])
             if node.get("building_id")
@@ -51,7 +79,7 @@ def get_selectable_locations(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
         locations.append(
             {
-                "id": node["building_id"] or node["node_id"],
+                "id": node["node_id"],
                 "node_id": node["node_id"],
                 "name": node["name"],
                 "description": (

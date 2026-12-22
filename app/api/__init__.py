@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from flask import Blueprint, Flask, jsonify
+from flask import Blueprint, Flask, jsonify, request
 
 from app.api.admin import admin_bp
 from app.api.locations import locations_bp
@@ -20,6 +20,13 @@ api_bp.register_blueprint(admin_bp)
 @api_bp.get("/health")
 def health_check():
     return jsonify({"status": "ok"}), 200
+
+
+def _wants_json_error() -> bool:
+    return request.path.startswith("/api/") or (
+        request.accept_mimetypes.best == "application/json"
+        and not request.accept_mimetypes.accept_html
+    )
 
 
 def register_api(app: Flask) -> None:
@@ -41,6 +48,8 @@ def register_api(app: Flask) -> None:
 
     @app.errorhandler(404)
     def handle_not_found(exc):
+        if not _wants_json_error():
+            return exc
         return (
             jsonify(
                 {
@@ -54,6 +63,8 @@ def register_api(app: Flask) -> None:
 
     @app.errorhandler(405)
     def handle_method_not_allowed(exc):
+        if not _wants_json_error():
+            return exc
         return (
             jsonify(
                 {
@@ -67,6 +78,8 @@ def register_api(app: Flask) -> None:
 
     @app.errorhandler(500)
     def handle_internal_error(exc):
+        if not _wants_json_error():
+            return exc
         return (
             jsonify(
                 {

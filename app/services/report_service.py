@@ -14,6 +14,17 @@ class ReportNotFoundError(LookupError):
     """Raised when a report ID does not exist."""
 
 
+class ReportStateConflictError(ValueError):
+    """Raised when an admin review action is invalid for the report's current status."""
+
+
+_ALLOWED_SOURCE_STATUSES: dict[str, tuple[str, ...]] = {
+    "approve": ("pending",),
+    "reject": ("pending",),
+    "resolve": ("approved",),
+}
+
+
 def _notify_cognitive_graph_updated() -> None:
     """Refresh/invalidate cached cognitive graph and fuzzy tables after DB edits.
 
@@ -65,6 +76,15 @@ def review_report(
     existing = repository.get_report(conn, report_id)
     if existing is None:
         raise ReportNotFoundError(f"Report {report_id} not found.")
+
+    current_status = str(existing.get("status", "")).strip().lower()
+    allowed_from = _ALLOWED_SOURCE_STATUSES.get(action, ())
+    if current_status not in allowed_from:
+        expected = " or ".join(allowed_from) if allowed_from else "a valid state"
+        raise ReportStateConflictError(
+            f"Cannot '{action}' report #{report_id} while its status is '{current_status}' "
+            f"(must be '{expected}')."
+        )
 
     action_to_status = {
         "approve": "approved",

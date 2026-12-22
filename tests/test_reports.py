@@ -224,3 +224,110 @@ def test_reject_report_does_not_block_edge(client):
     assert reject.get_json()["report"]["status"] == "rejected"
     assert reject.get_json()["edge_updated"] is False
     assert reject.get_json()["edge_is_blocked"] is False
+
+
+def test_invalid_report_state_transitions_return_409_and_preserve_edge_state(app, client):
+    """Ensure invalid review transitions return 409 and never corrupt edge state."""
+    # Pre-block E_RAMP_2 in survey DB to verify resolving a pending report cannot unblock it
+    conn = connect_db(app.config["DATABASE_PATH"])
+    try:
+        repository.set_edge_blocked(conn, "E_RAMP_2", True)
+        conn.commit()
+    finally:
+        conn.close()
+
+    submit = client.post(
+        "/api/reports",
+        json={
+            "edge_id": "E_RAMP_2",
+            "location_label": "Ramp 2",
+            "issue_type": "blocked",
+            "description": "fallen branch blocking ramp",
+            "is_temporary": True,
+        },
+    )
+    assert submit.status_code == 201
+    report_id = submit.get_json()["report_id"]
+
+    _login_admin(client)
+
+    # 1. Cannot resolve a pending report directly
+    premature_resolve = client.patch(
+        f"/api/admin/reports/{report_id}",
+        json={"action": "resolve", "admin_note": "Trying to skip approval"},
+    )
+    assert premature_resolve.status_code == 409
+    assert premature_resolve.get_json()["error"] == "invalid_state_transition"
+
+    conn = connect_db(app.config["DATABASE_PATH"])
+    try:
+        assert repository.get_edge(conn, "E_RAMP_2")["is_blocked"] == 1
+    finally:
+        conn.close()
+
+    # 2. Approve succeeds; rejecting or re-approving an approved report must fail with 409
+    approve = client.patch(
+        f"/api/admin/reports/{report_id}",
+        json={"action": "approve", "admin_note": None},
+    )
+    assert approve.status_code == 200
+    assert approve.get_json()["report"]["admin_note"] == ""
+
+    reject_after_approve = client.patch(
+        f"/api/admin/reports/{report_id}",
+        json={"action": "reject", "admin_note": "Oops"},
+    )
+    assert reject_after_approve.status_code == 409
+    assert reject_after_approve.get_json()["error"] == "invalid_state_transition"
+
+    conn = connect_db(app.config["DATABASE_PATH"])
+    try:
+        assert repository.get_edge(conn, "E_RAMP_2")["is_blocked"] == 1
+    finally:
+        conn.close()
+
+    # 3. Resolve succeeds once; resolving or approving a resolved report fails with 409
+    resolve = client.patch(
+        f"/api/admin/reports/{report_id}",
+        json={"action": "resolve", "admin_note": "Cleared"},
+    )
+    assert resolve.status_code == 200
+    assert (
+        client.patch(
+            f"/api/admin/reports/{report_id}",
+            json={"action": "resolve"},
+        ).status_code
+        == 409
+    )
+
+
+def test_report_and_admin_null_or_non_string_fields_rejected(client):
+    """Ensure JSON null / non-string payloads do not turn into literal 'None' strings."""
+    null_label = client.post(
+        "/api/reports",
+        json={
+            "location_label": None,
+            "issue_type": "blocked",
+            "description": "Valid description here.",
+        },
+    )
+    assert null_label.status_code == 400
+    assert "location_label" in null_label.get_json()["details"]
+
+    non_str_desc = client.post(
+        "/api/reports",
+        json={
+            "location_label": "N28 Entrance",
+            "issue_type": "blocked",
+            "description": ["not", "a", "string", "at", "all"],
+        },
+    )
+    assert non_str_desc.status_code == 400
+    assert "description" in non_str_desc.get_json()["details"]
+
+    null_login = client.post(
+        "/api/admin/login",
+        json={"username": None, "password": None},
+    )
+    assert null_login.status_code == 400
+
