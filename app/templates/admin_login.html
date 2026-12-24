@@ -1,1 +1,22 @@
-<!-- admin_login: Jinja template placeholder. Frontend implementation pending. -->
+{% extends "base.html" %}
+{% block title %}Administrator sign in · UTM Access{% endblock %}
+{% block content %}
+<main class="report-page login-page" id="main-content">
+  <a class="back-link" href="{{ url_for('index') }}">Back to route planner</a>
+  <h1>Administrator sign in</h1>
+  <p class="report-intro">Sign in to review campus barrier reports.</p>
+  <form class="report-form" id="login-form" method="post" action="{{ url_for('admin_dashboard_page') }}">
+    <div class="form-field">
+      <label for="username">Username</label>
+      <input name="username" id="username" autocomplete="username" required>
+    </div>
+    <div class="form-field">
+      <label for="password">Password</label>
+      <input type="password" name="password" id="password" autocomplete="current-password" required>
+    </div>
+    <p class="form-error" role="alert" hidden></p>
+    <button class="primary-button" type="submit">Sign in {{ icon('arrow') }}</button>
+  </form>
+</main>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}
