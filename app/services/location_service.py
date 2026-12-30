@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import math
 import sqlite3
 from typing import Any
 
 from app.database import repository
+from app.services.indoor_service import (
+    get_default_entrance_indoor_coords,
+    resolve_node_indoor_coords,
+)
 
 EARTH_RADIUS_M = 6_371_000.0
 
@@ -24,8 +29,11 @@ def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def _is_unnamed_transit_junction(node: dict[str, Any]) -> bool:
-    """Return True for raw transit junctions without a building or human-readable label."""
-    if node.get("node_type") != "junction" or node.get("building_id"):
+    """Return True for raw transit junctions without a human-readable destination label."""
+    if node.get("node_type") != "junction":
+        return False
+    has_indoor = node.get("indoor_x") is not None and node.get("indoor_y") is not None
+    if node.get("building_id") and not has_indoor:
         return False
     raw_name = str(node.get("name") or "").strip()
     node_id = str(node.get("node_id") or "").strip()
@@ -93,6 +101,25 @@ def get_selectable_locations(
                 # Explicit coordinate formats to avoid GeoJSON vs Leaflet confusion
                 "position": [node["lat"], node["lon"]],
                 "coordinates": [node["lon"], node["lat"]],
+                "indoor_x": (
+                    resolved_indoor[2]
+                    if (resolved_indoor := resolve_node_indoor_coords(node)) is not None
+                    else node.get("indoor_x")
+                ),
+                "indoor_y": (
+                    resolved_indoor[3]
+                    if resolved_indoor is not None
+                    else node.get("indoor_y")
+                ),
+                # `is_indoor` marks interior-only nodes; shared `entrance` / bridge portal nodes stay on both maps!
+                "is_indoor": (
+                    resolved_indoor is not None
+                    and node.get("node_type") != "entrance"
+                    and get_default_entrance_indoor_coords(
+                        node.get("node_id"), node.get("building_id")
+                    )
+                    is None
+                ),
                 "verification_status": node["verification_status"],
                 "observed_date": node["observed_date"],
                 "facilities": facilities,
@@ -113,16 +140,26 @@ def get_pathways_geojson(conn: sqlite3.Connection) -> dict[str, Any]:
         if src is None or dst is None:
             continue
 
+        line_coords: list[list[float]] = [[src["lon"], src["lat"]]]
+        raw_wp = edge.get("waypoints_json")
+        if raw_wp:
+            try:
+                wps = json.loads(raw_wp) if isinstance(raw_wp, str) else raw_wp
+                if isinstance(wps, list):
+                    for pt in wps:
+                        if isinstance(pt, (list, tuple)) and len(pt) >= 2:
+                            line_coords.append([float(pt[1]), float(pt[0])])
+            except (ValueError, TypeError):
+                pass
+        line_coords.append([dst["lon"], dst["lat"]])
+
         features.append(
             {
                 "type": "Feature",
                 "id": edge["edge_id"],
                 "geometry": {
                     "type": "LineString",
-                    "coordinates": [
-                        [src["lon"], src["lat"]],
-                        [dst["lon"], dst["lat"]],
-                    ],
+                    "coordinates": line_coords,
                 },
                 "properties": {
                     "edge_id": edge["edge_id"],
@@ -172,9 +209,17 @@ def find_nearest_node(
             "warning": "No campus nodes are loaded in the database.",
         }
 
+    # Prefer outdoor / building-entrance nodes so outdoor GPS does not snap to upper-floor rooms
+    candidate_nodes = [
+        n
+        for n in nodes
+        if (n.get("indoor_x") is None and n.get("indoor_y") is None)
+        or n.get("node_type") == "entrance"
+    ] or nodes
+
     best_node = None
     best_dist = float("inf")
-    for node in nodes:
+    for node in candidate_nodes:
         dist = haversine_m(lat, lon, node["lat"], node["lon"])
         if dist < best_dist:
             best_dist = dist

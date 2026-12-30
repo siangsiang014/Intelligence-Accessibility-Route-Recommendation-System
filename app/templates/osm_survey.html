@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+{% block title %}UTM Access · Field Survey Editor (OSM){% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/indoor_survey.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/osm_survey.css') }}">
+{% endblock %}
+{% block content %}
+<main class="planner-layout survey-layout osm-survey-layout" id="main-content">
+  <aside class="planner survey-panel" id="osm-survey-aside" aria-labelledby="osm-survey-title">
+    <button class="sheet-toggle" id="osm-sheet-toggle" type="button" aria-expanded="true" aria-controls="osm-panel-body">
+      <span class="sheet-handle"></span>
+      <span id="osm-sheet-label">UTM Field Survey Editor</span>
+      {{ icon('chevron') }}
+    </button>
+
+    <div class="planner-body survey-body" id="osm-panel-body">
+      <div class="survey-heading">
+        <div class="survey-heading-top">
+          <span class="survey-eyebrow">UTM Skudai · Outdoor Field Survey</span>
+          <a class="survey-cross-link" id="link-indoor-survey" href="{{ url_for('indoor_survey') }}">Indoor N28/N28A →</a>
+        </div>
+        <h1 id="osm-survey-title">Campus Walkway Editor</h1>
+        <p>Tap any path or pin on the map to record real campus conditions. Your edits auto-save in this browser.</p>
+      </div>
+
+      <details class="survey-card osm-quickstart" id="osm-quickstart" open>
+        <summary>How to use (4 quick steps) {{ icon('chevron') }}</summary>
+        <ol class="osm-steps-list">
+          <li><strong>Pick your code</strong> (<code>S1</code>–<code>S4</code>) and jump to your assigned UTM zone below.</li>
+          <li><strong>Tap a dashed path</strong> on the map, fill in what you measured (leave unchecked items as <em>Not checked yet</em>), then tap <strong>Verify &amp; Next</strong>.</li>
+          <li>Need to fix the map? Drag pins, drag white dots to curve a path, or use <strong>+ Node</strong>, <strong>+ Path</strong>, and <strong>Split Path</strong>.</li>
+          <li>When done, tap <strong>Save Team File (JSON)</strong> and send it in the group WhatsApp chat.</li>
+        </ol>
+      </details>
+
+      <section class="survey-card osm-team-strip" aria-label="Surveyor and zone selector">
+        <div class="osm-team-row">
+          <div class="s-field osm-compact-field">
+            <label for="osm-session-surveyor">Your code</label>
+            <select id="osm-session-surveyor">
+              <option value="S1">S1 (Member 1)</option>
+              <option value="S2">S2 (Member 2)</option>
+              <option value="S3">S3 (Member 3)</option>
+              <option value="S4">S4 (Member 4)</option>
+            </select>
+          </div>
+          <div class="s-field osm-compact-field">
+            <label for="osm-session-date">Survey date</label>
+            <input id="osm-session-date" type="date">
+          </div>
+          <div class="s-field osm-compact-field" hidden>
+            <label for="osm-session-verified">Default status</label>
+            <select id="osm-session-verified">
+              <option value="unverified">unverified</option>
+              <option value="verified">verified</option>
+            </select>
+          </div>
+        </div>
+        <div class="osm-zone-bar" role="group" aria-label="Jump to UTM survey zone">
+          <span class="preset-caption">Jump to UTM zone:</span>
+          <div class="osm-zone-grid">
+            <button type="button" class="osm-zone-chip is-active" data-zone="all">All UTM</button>
+            <button type="button" class="osm-zone-chip" data-zone="O1">O1: N28 ↔ N28A</button>
+            <button type="button" class="osm-zone-chip" data-zone="O2">O2: N28 ↔ N24</button>
+            <button type="button" class="osm-zone-chip" data-zone="O3">O3: N24 ↔ Osman</button>
+            <button type="button" class="osm-zone-chip" data-zone="O4">O4: UTM Digital</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="osm-modes" role="toolbar" aria-label="Map editing mode">
+        <button type="button" class="survey-mode-btn is-active" data-mode="select" aria-pressed="true" title="Tap pins or paths to edit, drag to move (Shortcut: 1)">
+          <span>1. Select / Edit</span>
+        </button>
+        <button type="button" class="survey-mode-btn" data-mode="add-node" aria-pressed="false" title="Tap map to add a new point (Shortcut: 2)">
+          <span>2. + Add Point</span>
+        </button>
+        <button type="button" class="survey-mode-btn" data-mode="add-edge" aria-pressed="false" title="Tap two points to draw a walkway (Shortcut: 3)">
+          <span>3. + Draw Path</span>
+        </button>
+        <button type="button" class="survey-mode-btn" data-mode="split-edge" aria-pressed="false" title="Tap a path to split it into two segments (Shortcut: 4)">
+          <span>4. Split Path</span>
+        </button>
+      </div>
+
+      <div class="osm-history-bar">
+        <button type="button" class="s-btn s-btn-sm s-btn-outline" id="btn-undo" disabled title="Undo (Ctrl+Z)">↶ Undo</button>
+        <button type="button" class="s-btn s-btn-sm s-btn-outline" id="btn-redo" disabled title="Redo (Ctrl+Y)">↷ Redo</button>
+        <button type="button" class="s-btn s-btn-sm s-btn-outline" id="btn-next-unverified" title="Jump straight to the next unverified path">Next to check →</button>
+        <span id="osm-autosave-status" class="osm-autosave-tag">Auto-saved</span>
+      </div>
+
+      <div class="role-preset-bar" id="osm-role-bar" aria-label="New point type preset" hidden>
+        <span class="preset-caption">Choose point type before tapping the map:</span>
+        <div class="role-preset-grid">
+          <button type="button" class="role-chip is-active" data-role="junction" aria-pressed="true">Path Junction</button>
+          <button type="button" class="role-chip" data-role="entrance" aria-pressed="false">Building Entrance</button>
+          <button type="button" class="role-chip" data-role="crossing" aria-pressed="false">Road Crossing</button>
+          <button type="button" class="role-chip" data-role="ramp" aria-pressed="false">Ramp End</button>
+          <button type="button" class="role-chip" data-role="stairs" aria-pressed="false">Stairs End</button>
+          <button type="button" class="role-chip" data-role="landmark" aria-pressed="false">Landmark Pin</button>
+        </div>
+      </div>
+
+      <section class="survey-stats-card" aria-label="Survey progress and quality checks">
+        <div class="survey-stats-row">
+          <span id="osm-stat-counts">0 points · 0 paths</span>
+          <span id="osm-stat-verified" class="stat-muted">0% verified</span>
+        </div>
+        <div class="osm-progress-track" aria-hidden="true">
+          <div id="osm-progress-fill" class="osm-progress-fill" style="width:0%"></div>
+        </div>
+        <div class="survey-audit-row">
+          <span id="osm-audit-badge" class="audit-badge is-ok">Checking map connections…</span>
+          <span id="osm-completeness-badge" class="tag-pill">Fields filled: 0%</span>
+        </div>
+        <ul id="osm-audit-warnings" class="audit-warnings" hidden></ul>
+      </section>
+
+      <p id="osm-mode-hint" class="survey-hint" role="status">
+        Tap any point or path on the map to edit it. Drag pins to adjust positions, or drag white dots on a selected path to follow curves.
+      </p>
+
+      <div id="osm-editor-host" class="editor-host"></div>
+
+      <section class="survey-card survey-export-card" aria-label="Share with team and export">
+        <h2>Share with team &amp; export</h2>
+        <p class="s-help">Exports all cognitive engine fields (<code>edge_type</code>, <code>kerb</code>, <code>slippery_when_wet</code>, <code>open_hours</code>, <code>in_service</code>, <code>is_blocked</code>, <code>surface_score</code> &amp; <code>waypoints_json</code>) as 3 CSVs or a WhatsApp team JSON.</p>
+        <div class="export-actions">
+          <button type="button" class="s-btn s-btn-primary" id="btn-osm-export-json">Save Team File (JSON for WhatsApp)</button>
+          <div class="export-secondary-row">
+            <button type="button" class="s-btn s-btn-outline" id="btn-osm-import-json">Merge Teammate JSON</button>
+            <input id="file-osm-import-json" type="file" accept=".json,application/json" hidden>
+            <button type="button" class="s-btn s-btn-outline" id="btn-copy-summary">Copy WhatsApp Update</button>
+          </div>
+          <div class="export-secondary-row">
+            <button type="button" class="s-btn s-btn-outline" id="btn-osm-export-csv">Export CSV Bundle (3 files)</button>
+            <button type="button" class="s-btn s-btn-outline" id="btn-osm-import-csv">Import CSV(s)</button>
+            <input id="file-osm-import-csv" type="file" accept=".csv,text/csv" multiple hidden>
+          </div>
+          <div class="export-secondary-row">
+            <button type="button" class="s-btn s-btn-subtle" id="btn-osm-export-geojson">Export GeoJSON</button>
+            <a class="s-btn s-btn-subtle" id="btn-download-portable" href="{{ url_for('osm_survey_portable') }}" download="utm_osm_field_survey.html" title="Single HTML file teammates can open directly in any browser without Python">Download Portable HTML</a>
+          </div>
+        </div>
+      </section>
+
+      <details class="survey-card survey-defaults">
+        <summary>Building details (5 UTM landmarks) {{ icon('chevron') }}</summary>
+        <div class="survey-defaults-body">
+          <p class="s-help">Record lift hours, step-free entrances, and OKU accessible toilets for each building.</p>
+          <div id="osm-building-meta-host"></div>
+        </div>
+      </details>
+
+      <details class="survey-card survey-defaults osm-data-card">
+        <summary>OSM map sources &amp; reset options {{ icon('chevron') }}</summary>
+        <div class="survey-defaults-body">
+          <p class="s-help">Pull extra walkways from live OpenStreetMap inside the visible map area, load the local database, or reset your draft.</p>
+          <div class="osm-source-grid">
+            <button type="button" class="s-btn s-btn-outline" id="btn-fetch-osm">Fetch live OSM in view</button>
+            <button type="button" class="s-btn s-btn-outline" id="btn-load-db">Load local DB graph</button>
+          </div>
+          <label class="s-check-row osm-inline-opt">
+            <input type="checkbox" id="chk-include-roads" checked>
+            <span>Include campus &amp; service roads when fetching live OSM</span>
+          </label>
+          <div class="export-secondary-row">
+            <button type="button" class="s-btn s-btn-subtle" id="btn-reset-osm">Reset to UTM OSM starter</button>
+            <button type="button" class="s-btn s-btn-subtle s-btn-danger-text" id="btn-reset-portals">Entrances only (blank)</button>
+          </div>
+        </div>
+      </details>
+
+      <div id="osm-survey-toast" class="survey-toast" role="status" aria-live="polite" hidden></div>
+    </div>
+  </aside>
+
+  <section class="map-region survey-map-region" id="osm-map-region" aria-label="Interactive OpenStreetMap walkway editor">
+    <div id="osm-survey-map" class="survey-canvas" tabindex="0" role="region" aria-label="OpenStreetMap outdoor field survey canvas"></div>
+
+    <div class="survey-floating-title osm-floating-title">
+      <span class="campus-dot"></span>
+      <div>
+        <strong id="osm-canvas-title">UTM Skudai · OpenStreetMap Survey</strong>
+        <span id="osm-canvas-coords">Tap any path or pin to inspect · Unverified OSM lines</span>
+      </div>
+    </div>
+
+    <div class="survey-connect-banner" id="osm-connect-banner" role="status" aria-live="polite" hidden>
+      <span id="osm-connect-banner-text">Tap the second point…</span>
+      <button type="button" class="connect-cancel-btn" id="btn-osm-cancel-connect">Cancel (Esc)</button>
+    </div>
+
+    <div class="indoor-launcher osm-top-controls" role="group" aria-label="Map style and path colour controls">
+      <button type="button" class="indoor-pill-btn is-open" data-basemap="osm" aria-pressed="true" title="OpenStreetMap street map">OSM</button>
+      <button type="button" class="indoor-pill-btn" data-basemap="satellite" aria-pressed="false" title="Satellite aerial photo (best for checking roofs &amp; exact pins)">Satellite</button>
+      <button type="button" class="indoor-pill-btn" data-basemap="light" aria-pressed="false" title="Clean light map">Clean</button>
+      <span class="osm-capsule-sep" aria-hidden="true"></span>
+      <select id="osm-color-mode" class="osm-color-select" aria-label="Path colour coding">
+        <option value="accessibility">Colour: Accessibility</option>
+        <option value="verification">Colour: Checked vs Unchecked</option>
+        <option value="cover">Colour: Rain shelter</option>
+      </select>
+    </div>
+
+    <div class="survey-canvas-controls" role="group" aria-label="Map zoom and GPS controls">
+      <button id="btn-osm-zoom-in" class="icon-button" type="button" aria-label="Zoom in" title="Zoom in">{{ icon('plus') }}</button>
+      <button id="btn-osm-zoom-out" class="icon-button" type="button" aria-label="Zoom out" title="Zoom out">{{ icon('minus') }}</button>
+      <span></span>
+      <button id="btn-osm-fit" class="icon-button" type="button" aria-label="Fit entire survey area" title="Fit all UTM points">{{ icon('layers') }}</button>
+      <button id="btn-osm-locate" class="icon-button" type="button" aria-label="Show my current GPS location" title="Show my GPS dot (never saved or shared)">{{ icon('locate') }}</button>
+      <span></span>
+      <button id="btn-osm-labels" class="icon-button survey-toggle-btn" type="button" aria-pressed="true" aria-label="Toggle ID labels" title="Show or hide ID &amp; distance labels">ID</button>
+      <button id="btn-osm-footprints" class="icon-button survey-toggle-btn" type="button" aria-pressed="true" aria-label="Toggle building outlines" title="Show or hide building outlines">BLD</button>
+    </div>
+
+    <details class="map-legend survey-legend osm-legend" open>
+      <summary>Map guide {{ icon('chevron') }}</summary>
+      <div><span class="s-key-dot is-entrance"></span>Building entrance</div>
+      <div><span class="s-key-dot is-osm"></span>OSM point · <span class="s-key-dot is-surveyed"></span>Edited point</div>
+      <div><span class="s-key-line is-corridor"></span>Wheelchair-friendly · <span class="s-key-line is-warn"></span>Ramp / Caution</div>
+      <div><span class="s-key-line is-stairs"></span>Stairs / Raised kerb / Too narrow or steep / Blocked</div>
+      <div><span class="s-key-line is-unverified"></span>Not checked on site yet (OSM)</div>
+      <div class="osm-legend-attr">Map data &copy; OpenStreetMap contributors (ODbL 1.0)</div>
+    </details>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
+<script type="module" src="{{ url_for('static', filename='js/osm_survey.js') }}"></script>
+{% endblock %}

@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS nodes (
     level               INTEGER NOT NULL DEFAULT 0,
     lat                 REAL NOT NULL CHECK (lat >= -90.0 AND lat <= 90.0),
     lon                 REAL NOT NULL CHECK (lon >= -180.0 AND lon <= 180.0),
+    indoor_x            REAL CHECK (indoor_x IS NULL OR indoor_x >= 0.0),
+    indoor_y            REAL CHECK (indoor_y IS NULL OR indoor_y >= 0.0),
     source              TEXT NOT NULL DEFAULT 'field_survey'
                         CHECK (source IN ('osm', 'field_survey', 'user_report', 'synthetic')),
     osm_ref             TEXT,
@@ -85,6 +87,7 @@ CREATE TABLE IF NOT EXISTS edges (
     verification_status  TEXT NOT NULL DEFAULT 'unverified'
                          CHECK (verification_status IN ('verified', 'unverified', 'disputed')),
     surveyor             TEXT,
+    waypoints_json       TEXT,
     notes                TEXT DEFAULT ''
 );
 

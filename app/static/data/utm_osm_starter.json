@@ -1,0 +1,2945 @@
+{
+  "meta": {
+    "name": "UTM Skudai OSM Study-Zone Starter",
+    "attribution": "Contains data (c) OpenStreetMap contributors, licensed under ODbL 1.0 (https://www.openstreetmap.org/copyright).",
+    "bbox_swne": [
+      1.5618,
+      103.6365,
+      1.5655,
+      103.6408
+    ],
+    "retrieved_date": "2026-12-21",
+    "note": "Unverified OSM geometry candidates + shared campus portal anchors. Physical measurements must be verified on site before replacing sample data."
+  },
+  "buildings": {
+    "N28": {
+      "building_id": "N28",
+      "name": "Block N28 (Faculty of Computing)",
+      "description": "Faculty of Computing lectures, labs and administration",
+      "entrance_node_ids": "N28_ENT;N28_BRIDGE",
+      "step_free_entrance_ids": "N28_ENT;N28_BRIDGE",
+      "lift_available": "yes",
+      "lift_open": "07:30",
+      "lift_close": "22:00",
+      "lift_days": "daily",
+      "ramp_locations": "",
+      "accessible_toilet": "unknown",
+      "facilities": "Surau;Lecture Halls;Labs",
+      "source": "osm",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": "OSM way/840401384; verify lift hours and step-free entrances on site"
+    },
+    "N28A": {
+      "building_id": "N28A",
+      "name": "Block N28A (Faculty of Computing)",
+      "description": "Faculty of Computing laboratories and lecture rooms",
+      "entrance_node_ids": "N28A_ENT;N28A_L2",
+      "step_free_entrance_ids": "N28A_L2",
+      "lift_available": "yes",
+      "lift_open": "07:30",
+      "lift_close": "22:00",
+      "lift_days": "daily",
+      "ramp_locations": "",
+      "accessible_toilet": "unknown",
+      "facilities": "Labs;Lecture Rooms",
+      "source": "osm",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": "OSM way/446796239; verify lift status and operating hours on site"
+    },
+    "N24": {
+      "building_id": "N24",
+      "name": "Block N24",
+      "description": "Academic lecture building near Faculty of Computing",
+      "entrance_node_ids": "N24_ENT",
+      "step_free_entrance_ids": "",
+      "lift_available": "unknown",
+      "lift_open": "",
+      "lift_close": "",
+      "lift_days": "daily",
+      "ramp_locations": "",
+      "accessible_toilet": "unknown",
+      "facilities": "",
+      "source": "osm",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": "OSM way/207278259; verify entrances, ramps and lift on site"
+    },
+    "OSMAN": {
+      "building_id": "OSMAN",
+      "name": "Nasi Kandar Osman",
+      "description": "Campus dining landmark near Block N24",
+      "entrance_node_ids": "OSMAN_ENT",
+      "step_free_entrance_ids": "",
+      "lift_available": "no",
+      "lift_open": "",
+      "lift_close": "",
+      "lift_days": "daily",
+      "ramp_locations": "",
+      "accessible_toilet": "unknown",
+      "facilities": "Food Court",
+      "source": "field_survey",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": "Not mapped as separate OSM building; verify entrance coordinates, steps and kerbs"
+    },
+    "UTM_DIGITAL": {
+      "building_id": "UTM_DIGITAL",
+      "name": "UTM Digital (D07 CICT)",
+      "description": "Centre for Information and Communication Technology",
+      "entrance_node_ids": "UTM_DIGITAL_ENT",
+      "step_free_entrance_ids": "",
+      "lift_available": "unknown",
+      "lift_open": "",
+      "lift_close": "",
+      "lift_days": "daily",
+      "ramp_locations": "",
+      "accessible_toilet": "unknown",
+      "facilities": "IT Support;Labs",
+      "source": "osm",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": "OSM way/207409191; verify main and step-free ramp entrances on site"
+    }
+  },
+  "footprints": [
+    {
+      "building_id": "N28",
+      "name": "Block N28 (Faculty of Computing)",
+      "osm_ref": "way/840401384",
+      "polygon": [
+        [
+          1.56457,
+          103.637501
+        ],
+        [
+          1.564569,
+          103.637501
+        ],
+        [
+          1.564359,
+          103.637687
+        ],
+        [
+          1.564359,
+          103.637687
+        ],
+        [
+          1.564359,
+          103.637687
+        ],
+        [
+          1.564297,
+          103.637617
+        ],
+        [
+          1.564283,
+          103.637601
+        ],
+        [
+          1.564266,
+          103.637582
+        ],
+        [
+          1.564228,
+          103.637615
+        ],
+        [
+          1.564191,
+          103.637648
+        ],
+        [
+          1.56422,
+          103.637682
+        ],
+        [
+          1.564342,
+          103.63782
+        ],
+        [
+          1.564328,
+          103.637832
+        ],
+        [
+          1.564303,
+          103.637853
+        ],
+        [
+          1.564268,
+          103.637814
+        ],
+        [
+          1.564162,
+          103.637908
+        ],
+        [
+          1.564152,
+          103.637897
+        ],
+        [
+          1.564111,
+          103.637851
+        ],
+        [
+          1.564111,
+          103.63785
+        ],
+        [
+          1.56407,
+          103.637804
+        ],
+        [
+          1.563993,
+          103.637872
+        ],
+        [
+          1.563981,
+          103.637882
+        ],
+        [
+          1.563977,
+          103.637974
+        ],
+        [
+          1.564038,
+          103.637978
+        ],
+        [
+          1.564036,
+          103.638019
+        ],
+        [
+          1.564011,
+          103.638018
+        ],
+        [
+          1.564007,
+          103.638089
+        ],
+        [
+          1.563973,
+          103.638088
+        ],
+        [
+          1.563952,
+          103.638087
+        ],
+        [
+          1.563948,
+          103.638165
+        ],
+        [
+          1.56397,
+          103.638167
+        ],
+        [
+          1.564073,
+          103.638172
+        ],
+        [
+          1.5641,
+          103.638201
+        ],
+        [
+          1.563973,
+          103.638319
+        ],
+        [
+          1.563869,
+          103.638207
+        ],
+        [
+          1.563789,
+          103.638282
+        ],
+        [
+          1.563873,
+          103.638373
+        ],
+        [
+          1.563666,
+          103.638566
+        ],
+        [
+          1.563732,
+          103.638638
+        ],
+        [
+          1.563939,
+          103.638445
+        ],
+        [
+          1.563869,
+          103.638664
+        ],
+        [
+          1.563999,
+          103.638706
+        ],
+        [
+          1.564055,
+          103.638531
+        ],
+        [
+          1.564029,
+          103.638522
+        ],
+        [
+          1.564054,
+          103.638445
+        ],
+        [
+          1.564086,
+          103.63842
+        ],
+        [
+          1.564106,
+          103.638444
+        ],
+        [
+          1.564309,
+          103.638289
+        ],
+        [
+          1.564298,
+          103.638271
+        ],
+        [
+          1.564351,
+          103.638233
+        ],
+        [
+          1.564285,
+          103.638142
+        ],
+        [
+          1.564232,
+          103.638181
+        ],
+        [
+          1.564191,
+          103.638125
+        ],
+        [
+          1.564183,
+          103.638113
+        ],
+        [
+          1.564183,
+          103.638099
+        ],
+        [
+          1.564185,
+          103.638046
+        ],
+        [
+          1.564185,
+          103.638033
+        ],
+        [
+          1.564242,
+          103.637978
+        ],
+        [
+          1.56427,
+          103.638011
+        ],
+        [
+          1.564365,
+          103.637929
+        ],
+        [
+          1.564376,
+          103.637919
+        ],
+        [
+          1.564359,
+          103.637894
+        ],
+        [
+          1.5644,
+          103.637855
+        ],
+        [
+          1.564417,
+          103.637853
+        ],
+        [
+          1.564626,
+          103.637824
+        ],
+        [
+          1.564615,
+          103.637737
+        ],
+        [
+          1.564419,
+          103.637764
+        ],
+        [
+          1.564634,
+          103.637574
+        ],
+        [
+          1.564628,
+          103.637567
+        ],
+        [
+          1.56462,
+          103.637558
+        ],
+        [
+          1.56457,
+          103.637501
+        ]
+      ]
+    },
+    {
+      "building_id": "N28A",
+      "name": "Block N28A (Faculty of Computing)",
+      "osm_ref": "way/446796239",
+      "polygon": [
+        [
+          1.5647,
+          103.637627
+        ],
+        [
+          1.564715,
+          103.63773
+        ],
+        [
+          1.565171,
+          103.637664
+        ],
+        [
+          1.565146,
+          103.637487
+        ],
+        [
+          1.565062,
+          103.637499
+        ],
+        [
+          1.564997,
+          103.637046
+        ],
+        [
+          1.564925,
+          103.637056
+        ],
+        [
+          1.564914,
+          103.636974
+        ],
+        [
+          1.564687,
+          103.637006
+        ],
+        [
+          1.564738,
+          103.637364
+        ],
+        [
+          1.564676,
+          103.637459
+        ],
+        [
+          1.5647,
+          103.637627
+        ]
+      ]
+    },
+    {
+      "building_id": "N24",
+      "name": "Block N24",
+      "osm_ref": "way/207278259",
+      "polygon": [
+        [
+          1.563225,
+          103.639816
+        ],
+        [
+          1.563005,
+          103.639722
+        ],
+        [
+          1.563022,
+          103.639655
+        ],
+        [
+          1.562982,
+          103.639577
+        ],
+        [
+          1.562837,
+          103.639542
+        ],
+        [
+          1.562786,
+          103.639459
+        ],
+        [
+          1.562979,
+          103.638843
+        ],
+        [
+          1.563105,
+          103.638733
+        ],
+        [
+          1.563164,
+          103.638706
+        ],
+        [
+          1.563247,
+          103.638708
+        ],
+        [
+          1.563323,
+          103.638765
+        ],
+        [
+          1.563385,
+          103.638923
+        ],
+        [
+          1.563314,
+          103.639123
+        ],
+        [
+          1.563467,
+          103.639179
+        ],
+        [
+          1.563225,
+          103.639816
+        ]
+      ]
+    },
+    {
+      "building_id": "UTM_DIGITAL",
+      "name": "UTM Digital (D07 CICT)",
+      "osm_ref": "way/207409191",
+      "polygon": [
+        [
+          1.561914,
+          103.639153
+        ],
+        [
+          1.562023,
+          103.639174
+        ],
+        [
+          1.562035,
+          103.639109
+        ],
+        [
+          1.562137,
+          103.639128
+        ],
+        [
+          1.562124,
+          103.639197
+        ],
+        [
+          1.562207,
+          103.639213
+        ],
+        [
+          1.562221,
+          103.639139
+        ],
+        [
+          1.562301,
+          103.639154
+        ],
+        [
+          1.562312,
+          103.639095
+        ],
+        [
+          1.562388,
+          103.63911
+        ],
+        [
+          1.562402,
+          103.63904
+        ],
+        [
+          1.56246,
+          103.639051
+        ],
+        [
+          1.562475,
+          103.638971
+        ],
+        [
+          1.562541,
+          103.638983
+        ],
+        [
+          1.562567,
+          103.638844
+        ],
+        [
+          1.562506,
+          103.638832
+        ],
+        [
+          1.562527,
+          103.638722
+        ],
+        [
+          1.562489,
+          103.638715
+        ],
+        [
+          1.562502,
+          103.638645
+        ],
+        [
+          1.56242,
+          103.63863
+        ],
+        [
+          1.562436,
+          103.638547
+        ],
+        [
+          1.562367,
+          103.638534
+        ],
+        [
+          1.562385,
+          103.638442
+        ],
+        [
+          1.562274,
+          103.638421
+        ],
+        [
+          1.562261,
+          103.638487
+        ],
+        [
+          1.562182,
+          103.638472
+        ],
+        [
+          1.562194,
+          103.638411
+        ],
+        [
+          1.56206,
+          103.638385
+        ],
+        [
+          1.561914,
+          103.639153
+        ]
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "node_id": "N28_ENT",
+      "name": "Block N28 Main Entrance",
+      "node_type": "entrance",
+      "role": "entrance",
+      "selectable": true,
+      "is_portal": true,
+      "building_id": "N28",
+      "level": 1,
+      "lat": 1.563941,
+      "lon": 103.638064,
+      "indoor_x": 1015.0,
+      "indoor_y": 355.0,
+      "source": "field_survey",
+      "osm_ref": "",
+      "observed_date": "2026-12-17",
+      "verification_status": "verified",
+      "notes": "Shared outdoor/indoor Aras 1 main foyer entrance"
+    },
+    {
+      "node_id": "N28_BRIDGE",
+      "name": "N28 Connecting Bridge Portal",
+      "node_type": "junction",
+      "role": "entrance",
+      "selectable": true,
+      "is_portal": true,
+      "building_id": "N28",
+      "level": 1,
+      "lat": 1.56433,
+      "lon": 103.637878,
+      "indoor_x": 480.0,
+      "indoor_y": 352.0,
+      "source": "field_survey",
+      "osm_ref": "",
+      "observed_date": "2026-12-17",
+      "verification_status": "unverified",
+      "notes": "Shared outdoor/indoor N28 Aras 1 bridge portal toward N28A"
+    },
+    {
+      "node_id": "N28A_ENT",
+      "name": "Block N28A Main Entrance",
+      "node_type": "entrance",
+      "role": "entrance",
+      "selectable": true,
+      "is_portal": true,
+      "building_id": "N28A",
+      "level": 1,
+      "lat": 1.564727,
+      "lon": 103.637297,
+      "indoor_x": 758.0,
+      "indoor_y": 362.0,
+      "source": "field_survey",
+      "osm_ref": "",
+      "observed_date": "2026-12-17",
+      "verification_status": "verified",
+      "notes": "Shared outdoor/indoor Aras 1 main lobby entrance"
+    },
+    {
+      "node_id": "N28A_L2",
+      "name": "N28A Level 2 Bridge Landing",
+      "node_type": "junction",
+      "role": "entrance",
+      "selectable": true,
+      "is_portal": true,
+      "building_id": "N28A",
+      "level": 2,
+      "lat": 1.564685,
+      "lon": 103.63747,
+      "indoor_x": 962.0,
+      "indoor_y": 252.0,
+      "source": "field_survey",
+      "osm_ref": "",
+      "observed_date": "2026-12-17",
+      "verification_status": "unverified",
+      "notes": "Shared outdoor/indoor Aras 2 bridge landing from N28"
+    },
+    {
+      "node_id": "N24_ENT",
+      "name": "Block N24 Main Entrance",
+      "node_type": "entrance",
+      "role": "entrance",
+      "selectable": true,
+      "is_portal": false,
+      "building_id": "N24",
+      "level": 0,
+      "lat": 1.562968,
+      "lon": 103.639172,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "field_survey",
+      "osm_ref": "",
+      "observed_date": "",
+      "verification_status": "unverified",
+      "notes": "Estimated entrance pin; verify exact GPS on site"
+    },
+    {
+      "node_id": "OSMAN_ENT",
+      "name": "Nasi Kandar Osman Entrance",
+      "node_type": "entrance",
+      "role": "entrance",
+      "selectable": true,
+      "is_portal": false,
+      "building_id": "OSMAN",
+      "level": 0,
+      "lat": 1.562668,
+      "lon": 103.639947,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "field_survey",
+      "osm_ref": "",
+      "observed_date": "",
+      "verification_status": "unverified",
+      "notes": "Estimated entrance pin; verify steps and kerb on site"
+    },
+    {
+      "node_id": "UTM_DIGITAL_ENT",
+      "name": "UTM Digital (D07 CICT) Entrance",
+      "node_type": "entrance",
+      "role": "entrance",
+      "selectable": true,
+      "is_portal": false,
+      "building_id": "UTM_DIGITAL",
+      "level": 0,
+      "lat": 1.562515,
+      "lon": 103.638907,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "field_survey",
+      "osm_ref": "",
+      "observed_date": "",
+      "verification_status": "unverified",
+      "notes": "Estimated entrance pin; verify main and ramp entrances on site"
+    },
+    {
+      "node_id": "PARK_N28",
+      "name": "Parking Junction below N28",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.563955,
+      "lon": 103.63786,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "field_survey",
+      "osm_ref": "",
+      "observed_date": "2026-12-17",
+      "verification_status": "unverified",
+      "notes": "Outdoor parking junction between N28 stairs/road and N28A"
+    },
+    {
+      "node_id": "OSM1471623412",
+      "name": "OSM1471623412",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564202,
+      "lon": 103.638773,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/1471623412",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM1471623484",
+      "name": "OSM1471623484",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.562475,
+      "lon": 103.639692,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/1471623484",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM1471623492",
+      "name": "OSM1471623492",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.561965,
+      "lon": 103.639535,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/1471623492",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM2174732064",
+      "name": "OSM2174732064",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.562987,
+      "lon": 103.638662,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/2174732064",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM4440244490",
+      "name": "OSM4440244490",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564547,
+      "lon": 103.637657,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/4440244490",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM4440244778",
+      "name": "OSM4440244778",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.5647,
+      "lon": 103.637627,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/4440244778",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM4440249119",
+      "name": "OSM4440249119",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.56343,
+      "lon": 103.637818,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/4440249119",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM4440249120",
+      "name": "OSM4440249120",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564154,
+      "lon": 103.637393,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/4440249120",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM5531326478",
+      "name": "OSM5531326478",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.563485,
+      "lon": 103.637982,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/5531326478",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6012455590",
+      "name": "OSM6012455590",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.562791,
+      "lon": 103.638584,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6012455590",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6012455594",
+      "name": "OSM6012455594",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.562824,
+      "lon": 103.638627,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6012455594",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6012455620",
+      "name": "OSM6012455620",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.562787,
+      "lon": 103.639538,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6012455620",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6012455621",
+      "name": "OSM6012455621",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.56329,
+      "lon": 103.639714,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6012455621",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6012455632",
+      "name": "OSM6012455632",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.563258,
+      "lon": 103.638702,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6012455632",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6012455678",
+      "name": "OSM6012455678",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.563234,
+      "lon": 103.637648,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6012455678",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6012455683",
+      "name": "OSM6012455683",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.562659,
+      "lon": 103.638549,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6012455683",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6012455801",
+      "name": "OSM6012455801",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.561951,
+      "lon": 103.639797,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6012455801",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6012455867",
+      "name": "OSM6012455867",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564488,
+      "lon": 103.638692,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6012455867",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6012455878",
+      "name": "OSM6012455878",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564271,
+      "lon": 103.638885,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6012455878",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6027240764",
+      "name": "OSM6027240764",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.563334,
+      "lon": 103.638428,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6027240764",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6027240766",
+      "name": "OSM6027240766",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.563098,
+      "lon": 103.638674,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6027240766",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6027342015",
+      "name": "OSM6027342015",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564554,
+      "lon": 103.63647,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6027342015",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6027342093",
+      "name": "OSM6027342093",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564477,
+      "lon": 103.637179,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6027342093",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6049576811",
+      "name": "OSM6049576811",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564172,
+      "lon": 103.63718,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6049576811",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM6431086363",
+      "name": "OSM6431086363",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564671,
+      "lon": 103.637606,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/6431086363",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM7842145403",
+      "name": "OSM7842145403",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564392,
+      "lon": 103.637778,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/7842145403",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM7842148985",
+      "name": "OSM7842148985",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564561,
+      "lon": 103.637628,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/7842148985",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM7842149002",
+      "name": "OSM7842149002",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564171,
+      "lon": 103.63765,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/7842149002",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM7842149003",
+      "name": "OSM7842149003",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.56442,
+      "lon": 103.637449,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/7842149003",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM7842149004",
+      "name": "OSM7842149004",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564009,
+      "lon": 103.638054,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/7842149004",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM7842149296",
+      "name": "OSM7842149296",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564348,
+      "lon": 103.63785,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/7842149296",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM7842149297",
+      "name": "OSM7842149297",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564614,
+      "lon": 103.637748,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/7842149297",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM7842149395",
+      "name": "OSM7842149395",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564628,
+      "lon": 103.637567,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/7842149395",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM8509232125",
+      "name": "OSM8509232125",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.562642,
+      "lon": 103.639107,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/8509232125",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM8509232132",
+      "name": "OSM8509232132",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.562549,
+      "lon": 103.638962,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/8509232132",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM8509232133",
+      "name": "OSM8509232133",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.562579,
+      "lon": 103.638815,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/8509232133",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM8556744205",
+      "name": "OSM8556744205",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.563914,
+      "lon": 103.63808,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/8556744205",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM8556817310",
+      "name": "OSM8556817310",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564328,
+      "lon": 103.637832,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/8556817310",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM9687526382",
+      "name": "OSM9687526382",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.564419,
+      "lon": 103.637075,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/9687526382",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM12295143384",
+      "name": "OSM12295143384",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.562639,
+      "lon": 103.638544,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/12295143384",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    },
+    {
+      "node_id": "OSM12295143387",
+      "name": "OSM12295143387",
+      "node_type": "junction",
+      "role": "junction",
+      "selectable": false,
+      "is_portal": false,
+      "building_id": "",
+      "level": 0,
+      "lat": 1.562779,
+      "lon": 103.638631,
+      "indoor_x": null,
+      "indoor_y": null,
+      "source": "osm",
+      "osm_ref": "node/12295143387",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "notes": ""
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "OSM_E001",
+      "from_node": "OSM1471623484",
+      "to_node": "OSM1471623492",
+      "edge_type": "road",
+      "distance_m": 60.7,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/133689559",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.562298,
+          103.639578
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E002",
+      "from_node": "OSM1471623492",
+      "to_node": "OSM6012455801",
+      "edge_type": "road",
+      "distance_m": 29.2,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/133689559",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E038",
+      "from_node": "OSM6012455678",
+      "to_node": "OSM4440249119",
+      "edge_type": "road",
+      "distance_m": 30.0,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/446796758",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.563384,
+          103.637739
+        ],
+        [
+          1.563415,
+          103.637768
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E039",
+      "from_node": "OSM4440249119",
+      "to_node": "OSM5531326478",
+      "edge_type": "road",
+      "distance_m": 19.3,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/446796758",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E040",
+      "from_node": "OSM5531326478",
+      "to_node": "OSM8556744205",
+      "edge_type": "road",
+      "distance_m": 52.8,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/446796758",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.563542,
+          103.638049
+        ],
+        [
+          1.563663,
+          103.638106
+        ],
+        [
+          1.563761,
+          103.638107
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E041",
+      "from_node": "OSM7842148985",
+      "to_node": "OSM4440244778",
+      "edge_type": "walkway",
+      "distance_m": 15.5,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "no",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/446796760",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=footway"
+    },
+    {
+      "edge_id": "OSM_E044",
+      "from_node": "OSM2174732064",
+      "to_node": "OSM6012455594",
+      "edge_type": "road",
+      "distance_m": 18.9,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/449447642",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.562974,
+          103.638667
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E045",
+      "from_node": "OSM6012455594",
+      "to_node": "OSM12295143387",
+      "edge_type": "road",
+      "distance_m": 5.0,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/449447642",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E049",
+      "from_node": "OSM4440249120",
+      "to_node": "OSM6431086363",
+      "edge_type": "road",
+      "distance_m": 75.7,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/576818906",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.564181,
+          103.63739
+        ],
+        [
+          1.564218,
+          103.637391
+        ],
+        [
+          1.564332,
+          103.637361
+        ],
+        [
+          1.564471,
+          103.637382
+        ],
+        [
+          1.564643,
+          103.637448
+        ],
+        [
+          1.564669,
+          103.63746
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E051",
+      "from_node": "OSM6012455620",
+      "to_node": "OSM2174732064",
+      "edge_type": "road",
+      "distance_m": 103.7,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/637830617",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.562752,
+          103.639518
+        ],
+        [
+          1.562748,
+          103.639455
+        ],
+        [
+          1.562756,
+          103.639391
+        ],
+        [
+          1.562819,
+          103.639184
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E052",
+      "from_node": "OSM2174732064",
+      "to_node": "OSM6027240766",
+      "edge_type": "road",
+      "distance_m": 12.4,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/637830618",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E053",
+      "from_node": "OSM6027240766",
+      "to_node": "OSM6012455632",
+      "edge_type": "road",
+      "distance_m": 18.0,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/637830618",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.563171,
+          103.638682
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E054",
+      "from_node": "OSM6012455632",
+      "to_node": "OSM6012455621",
+      "edge_type": "road",
+      "distance_m": 125.9,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/637830618",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.563315,
+          103.638721
+        ],
+        [
+          1.563351,
+          103.638744
+        ],
+        [
+          1.563374,
+          103.638776
+        ],
+        [
+          1.563406,
+          103.638842
+        ],
+        [
+          1.563429,
+          103.638931
+        ],
+        [
+          1.56345,
+          103.639021
+        ],
+        [
+          1.563467,
+          103.639087
+        ],
+        [
+          1.563477,
+          103.639144
+        ],
+        [
+          1.563484,
+          103.639176
+        ],
+        [
+          1.563471,
+          103.639254
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E061",
+      "from_node": "OSM12295143384",
+      "to_node": "OSM6012455683",
+      "edge_type": "road",
+      "distance_m": 2.4,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/637830631",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E062",
+      "from_node": "OSM6012455683",
+      "to_node": "OSM6012455590",
+      "edge_type": "road",
+      "distance_m": 15.2,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/637830631",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E068",
+      "from_node": "OSM6012455878",
+      "to_node": "OSM6012455867",
+      "edge_type": "road",
+      "distance_m": 32.3,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/637830641",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E072",
+      "from_node": "OSM1471623412",
+      "to_node": "OSM6012455878",
+      "edge_type": "road",
+      "distance_m": 14.6,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/637830644",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E081",
+      "from_node": "OSM6012455632",
+      "to_node": "OSM6027240764",
+      "edge_type": "road",
+      "distance_m": 31.6,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/639685498",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E082",
+      "from_node": "OSM6027240766",
+      "to_node": "OSM6012455678",
+      "edge_type": "road",
+      "distance_m": 115.8,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/639685499",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.563164,
+          103.638331
+        ],
+        [
+          1.563221,
+          103.638163
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E083",
+      "from_node": "OSM6049576811",
+      "to_node": "OSM6027342093",
+      "edge_type": "road",
+      "distance_m": 35.3,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/639700775",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.564234,
+          103.637178
+        ],
+        [
+          1.564436,
+          103.63716
+        ],
+        [
+          1.564456,
+          103.637159
+        ],
+        [
+          1.564471,
+          103.637163
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E086",
+      "from_node": "OSM4440249119",
+      "to_node": "OSM4440249120",
+      "edge_type": "road",
+      "distance_m": 95.7,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/800869149",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.563582,
+          103.637656
+        ],
+        [
+          1.563724,
+          103.637568
+        ],
+        [
+          1.563926,
+          103.637502
+        ],
+        [
+          1.564026,
+          103.637479
+        ],
+        [
+          1.564057,
+          103.637468
+        ],
+        [
+          1.564084,
+          103.637444
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E087",
+      "from_node": "OSM5531326478",
+      "to_node": "OSM4440249120",
+      "edge_type": "road",
+      "distance_m": 103.8,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/801341676",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.563541,
+          103.637935
+        ],
+        [
+          1.563585,
+          103.637882
+        ],
+        [
+          1.563639,
+          103.637833
+        ],
+        [
+          1.563759,
+          103.637737
+        ],
+        [
+          1.563875,
+          103.637659
+        ],
+        [
+          1.564002,
+          103.637583
+        ],
+        [
+          1.564108,
+          103.637541
+        ],
+        [
+          1.564135,
+          103.637516
+        ],
+        [
+          1.564148,
+          103.637489
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E088",
+      "from_node": "OSM4440244490",
+      "to_node": "OSM4440244778",
+      "edge_type": "walkway",
+      "distance_m": 17.4,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "no",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/840401417",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.564671,
+          103.637629
+        ]
+      ],
+      "notes": "OSM highway=footway"
+    },
+    {
+      "edge_id": "OSM_E090",
+      "from_node": "OSM4440249120",
+      "to_node": "OSM6027342093",
+      "edge_type": "road",
+      "distance_m": 57.1,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/840401448",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.564141,
+          103.637339
+        ],
+        [
+          1.564145,
+          103.637315
+        ],
+        [
+          1.564154,
+          103.637303
+        ],
+        [
+          1.564203,
+          103.637302
+        ],
+        [
+          1.564244,
+          103.637299
+        ],
+        [
+          1.564278,
+          103.637293
+        ],
+        [
+          1.564435,
+          103.637285
+        ],
+        [
+          1.564454,
+          103.637281
+        ],
+        [
+          1.564471,
+          103.637274
+        ],
+        [
+          1.56448,
+          103.637265
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E091",
+      "from_node": "OSM7842149002",
+      "to_node": "OSM8556817310",
+      "edge_type": "walkway",
+      "distance_m": 26.7,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "no",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/840414079",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=footway"
+    },
+    {
+      "edge_id": "OSM_E092",
+      "from_node": "OSM7842149003",
+      "to_node": "OSM7842149002",
+      "edge_type": "walkway",
+      "distance_m": 35.6,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "no",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/840414080",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=footway"
+    },
+    {
+      "edge_id": "OSM_E093",
+      "from_node": "OSM7842149395",
+      "to_node": "OSM7842148985",
+      "edge_type": "walkway",
+      "distance_m": 10.0,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "yes",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "no",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/840414081",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=footway"
+    },
+    {
+      "edge_id": "OSM_E094",
+      "from_node": "OSM7842148985",
+      "to_node": "OSM7842145403",
+      "edge_type": "walkway",
+      "distance_m": 25.1,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "yes",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "no",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/840414081",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=footway"
+    },
+    {
+      "edge_id": "OSM_E095",
+      "from_node": "OSM7842145403",
+      "to_node": "OSM7842149297",
+      "edge_type": "walkway",
+      "distance_m": 24.8,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "yes",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "no",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/840414081",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=footway"
+    },
+    {
+      "edge_id": "OSM_E096",
+      "from_node": "OSM7842145403",
+      "to_node": "OSM7842149296",
+      "edge_type": "walkway",
+      "distance_m": 9.4,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "yes",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "no",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/840414082",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=footway"
+    },
+    {
+      "edge_id": "OSM_E097",
+      "from_node": "OSM7842149296",
+      "to_node": "OSM7842149004",
+      "edge_type": "walkway",
+      "distance_m": 46.0,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "yes",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "no",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/840414082",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.56433,
+          103.637878
+        ],
+        [
+          1.564207,
+          103.637987
+        ],
+        [
+          1.564169,
+          103.638025
+        ]
+      ],
+      "notes": "OSM highway=footway"
+    },
+    {
+      "edge_id": "OSM_E099",
+      "from_node": "OSM8509232133",
+      "to_node": "OSM8509232132",
+      "edge_type": "road",
+      "distance_m": 16.6,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "yes",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/916122381",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E100",
+      "from_node": "OSM12295143384",
+      "to_node": "OSM8509232133",
+      "edge_type": "road",
+      "distance_m": 30.9,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/916122382",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.562603,
+          103.638697
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E101",
+      "from_node": "OSM8509232132",
+      "to_node": "OSM8509232125",
+      "edge_type": "road",
+      "distance_m": 21.8,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "yes",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/916122383",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.56254,
+          103.638995
+        ],
+        [
+          1.56254,
+          103.639011
+        ],
+        [
+          1.562542,
+          103.639022
+        ],
+        [
+          1.562545,
+          103.63903
+        ],
+        [
+          1.56255,
+          103.63904
+        ],
+        [
+          1.56256,
+          103.639052
+        ]
+      ],
+      "notes": "OSM highway=service"
+    },
+    {
+      "edge_id": "OSM_E103",
+      "from_node": "OSM8556817310",
+      "to_node": "OSM7842149296",
+      "edge_type": "walkway",
+      "distance_m": 3.0,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "yes",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "no",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/921668849",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [],
+      "notes": "OSM highway=footway"
+    },
+    {
+      "edge_id": "OSM_E104",
+      "from_node": "OSM6027342015",
+      "to_node": "OSM9687526382",
+      "edge_type": "walkway",
+      "distance_m": 73.6,
+      "stairs": "",
+      "stair_count": "",
+      "ramp": "",
+      "slope_deg": "",
+      "width_m": "",
+      "surface": "",
+      "kerb": "",
+      "covered": "",
+      "slippery_when_wet": "",
+      "obstacles": "",
+      "shared_with_vehicles": "no",
+      "open_hours": "",
+      "in_service": "yes",
+      "is_blocked": "no",
+      "source": "osm",
+      "osm_ref": "way/1054152514",
+      "observed_date": "2026-12-21",
+      "verification_status": "unverified",
+      "surveyor": "",
+      "waypoints": [
+        [
+          1.564527,
+          103.636488
+        ],
+        [
+          1.564517,
+          103.63653
+        ],
+        [
+          1.56451,
+          103.636571
+        ],
+        [
+          1.564503,
+          103.636627
+        ],
+        [
+          1.564501,
+          103.636682
+        ],
+        [
+          1.564496,
+          103.636712
+        ],
+        [
+          1.564468,
+          103.636742
+        ],
+        [
+          1.564442,
+          103.636768
+        ],
+        [
+          1.564421,
+          103.636805
+        ],
+        [
+          1.564398,
+          103.636844
+        ],
+        [
+          1.564393,
+          103.636895
+        ],
+        [
+          1.56439,
+          103.636941
+        ],
+        [
+          1.564389,
+          103.636993
+        ],
+        [
+          1.564404,
+          103.637042
+        ],
+        [
+          1.564411,
+          103.637059
+        ]
+      ],
+      "notes": "OSM highway=footway"
+    }
+  ]
+}

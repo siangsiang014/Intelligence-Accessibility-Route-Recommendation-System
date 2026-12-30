@@ -165,12 +165,15 @@ def resolve_location_to_node(
 
 
 def upsert_node(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
+    indoor_x = float(data["indoor_x"]) if data.get("indoor_x") is not None else None
+    indoor_y = float(data["indoor_y"]) if data.get("indoor_y") is not None else None
     conn.execute(
         """
         INSERT INTO nodes (
             node_id, name, node_type, building_id, level, lat, lon,
+            indoor_x, indoor_y,
             source, osm_ref, observed_date, verification_status, notes
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(node_id) DO UPDATE SET
             name = excluded.name,
             node_type = excluded.node_type,
@@ -178,6 +181,8 @@ def upsert_node(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
             level = excluded.level,
             lat = excluded.lat,
             lon = excluded.lon,
+            indoor_x = excluded.indoor_x,
+            indoor_y = excluded.indoor_y,
             source = excluded.source,
             osm_ref = excluded.osm_ref,
             observed_date = excluded.observed_date,
@@ -192,6 +197,8 @@ def upsert_node(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
             int(data.get("level", 0)),
             float(data["lat"]),
             float(data["lon"]),
+            indoor_x,
+            indoor_y,
             data.get("source", "field_survey"),
             data.get("osm_ref"),
             data.get("observed_date"),
@@ -293,8 +300,8 @@ def upsert_edge(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
             surface, surface_score, kerb, covered, slippery_when_wet,
             obstacles, shared_with_vehicles,
             open_hours, in_service, is_blocked,
-            source, osm_ref, observed_date, verification_status, surveyor, notes
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            source, osm_ref, observed_date, verification_status, surveyor, waypoints_json, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(edge_id) DO UPDATE SET
             from_node = excluded.from_node,
             to_node = excluded.to_node,
@@ -320,6 +327,7 @@ def upsert_edge(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
             observed_date = excluded.observed_date,
             verification_status = excluded.verification_status,
             surveyor = excluded.surveyor,
+            waypoints_json = excluded.waypoints_json,
             notes = excluded.notes
         """,
         (
@@ -348,6 +356,7 @@ def upsert_edge(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
             data.get("observed_date"),
             data.get("verification_status", "unverified"),
             data.get("surveyor"),
+            data.get("waypoints_json"),
             data.get("notes", ""),
         ),
     )

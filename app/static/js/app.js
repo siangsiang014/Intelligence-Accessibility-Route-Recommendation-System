@@ -2,6 +2,7 @@ import {locations,loadLocations,locationLabel} from './api.js';
 import {initMap} from './map.js';
 import {initRouting} from './routing.js';
 import {initGeolocation} from './geolocation.js';
+import {initIndoor} from './indoor.js';
 
 // Trip setup remembered only for this browser tab/session, so going to
 // "Report a barrier" and back does not reset the planner. Only the
@@ -49,9 +50,33 @@ async function bootstrap() {
   try {
     await loadLocations();
     if (locations.length < 2) throw new Error('At least two locations are needed to plan a route.');
-    for (const place of locations) {
+    const hasIndoorPlaces = locations.some(place => place.is_indoor);
+    if (!hasIndoorPlaces) {
+      for (const place of locations) {
+        for (const select of [startSelect, destinationSelect]) {
+          select.add(new Option(locationLabel(place), place.id));
+        }
+      }
+    } else {
       for (const select of [startSelect, destinationSelect]) {
-        select.add(new Option(locationLabel(place), place.id));
+        const outdoorGroup = document.createElement('optgroup');
+        outdoorGroup.label = 'Campus · Outdoor & Entrances';
+        const indoorGroups = new Map();
+        for (const place of locations) {
+          const opt = new Option(locationLabel(place), place.id);
+          if (place.is_indoor && place.building_id) {
+            const key = String(place.building_id).toUpperCase();
+            if (!indoorGroups.has(key)) {
+              const g = document.createElement('optgroup');
+              g.label = `Block ${key} · Indoor`;
+              indoorGroups.set(key, g);
+            }
+            indoorGroups.get(key).append(opt);
+          } else {
+            outdoorGroup.append(opt);
+          }
+        }
+        select.append(outdoorGroup, ...indoorGroups.values());
       }
     }
     startSelect.value = (locations.find(p => p.id === 'N28_ENT') || locations[0]).id;
@@ -62,6 +87,15 @@ async function bootstrap() {
     initMap();
     initRouting();
     initGeolocation();
+    initIndoor({
+      onSelectEndpoint(field, nodeId) {
+        const target = field === 'start' ? startSelect : destinationSelect;
+        if ([...target.options].some(o => o.value === nodeId)) {
+          target.value = nodeId;
+          form.dispatchEvent(new Event('change'));
+        }
+      },
+    });
     form.addEventListener('change', saveTrip);
     swap.addEventListener('click', saveTrip);
     button.querySelector('span').textContent = 'Find a route';

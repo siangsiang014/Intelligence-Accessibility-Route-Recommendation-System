@@ -1,6 +1,9 @@
 export let locations = [];
 
 export function locationLabel(place) {
+  if (place.is_indoor && place.building_id && place.level > 0) {
+    return `${place.name} · ${place.building_id} (Aras ${place.level})`;
+  }
   return place.description && place.description !== place.name
     ? `${place.name} · ${place.description}` : place.name;
 }

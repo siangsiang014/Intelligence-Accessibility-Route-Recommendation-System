@@ -33,6 +33,10 @@ if str(ROOT_DIR) not in sys.path:
 from app.config import Config
 from app.database import repository
 from app.database.connection import apply_schema, connect_db, ensure_default_admin
+from app.services.indoor_service import (
+    get_building_reference_coords,
+    get_default_entrance_indoor_coords,
+)
 from app.services.location_service import haversine_m
 
 _SURFACE_MAP: dict[str, tuple[str, float | None]] = {
@@ -229,6 +233,20 @@ def _parse_status_flags(
     return blocked, service
 
 
+def _normalize_waypoints(raw: Any) -> list[list[float]] | None:
+    """Parse optional intermediate [[lat, lon], ...] waypoints for curved walkways."""
+    if raw is None or raw == "":
+        return None
+    parsed = json.loads(raw) if isinstance(raw, str) else raw
+    if not isinstance(parsed, list) or not parsed:
+        return None
+    cleaned: list[list[float]] = []
+    for pt in parsed:
+        if isinstance(pt, (list, tuple)) and len(pt) >= 2:
+            cleaned.append([float(pt[0]), float(pt[1])])
+    return cleaned or None
+
+
 def _optional_float(value: Any) -> float | None:
     if value is None or str(value).strip() == "":
         return None
@@ -362,14 +380,27 @@ def import_sample_json(
         node_type = str(node.get("type", "junction")).strip().lower()
         if node_type not in _VALID_NODE_TYPES:
             node_type = "junction"
+        b_id = node.get("building")
+        ref_coords = get_building_reference_coords(b_id)
+        lat_raw = node.get("lat")
+        lon_raw = node.get("lon")
+        lat_val = float(lat_raw) if lat_raw not in (None, "") else (ref_coords[0] if ref_coords else 0.0)
+        lon_val = float(lon_raw) if lon_raw not in (None, "") else (ref_coords[1] if ref_coords else 0.0)
+        ix_val = _optional_float(node.get("indoor_x"))
+        iy_val = _optional_float(node.get("indoor_y"))
+        default_ent = get_default_entrance_indoor_coords(node["id"], b_id)
+        if ix_val is None and iy_val is None and default_ent is not None:
+            ix_val, iy_val = default_ent[2], default_ent[3]
         record = {
             "node_id": node["id"],
             "name": node.get("name", node["id"]),
             "node_type": node_type,
-            "building_id": node.get("building"),
-            "level": int(node.get("level", 0)),
-            "lat": float(node["lat"]),
-            "lon": float(node["lon"]),
+            "building_id": b_id,
+            "level": int(node.get("level", default_ent[1] if default_ent else 0)),
+            "lat": lat_val,
+            "lon": lon_val,
+            "indoor_x": ix_val,
+            "indoor_y": iy_val,
             "source": _to_source(
                 node.get("source"),
                 default="field_survey" if node.get("coords") == "measured" else "synthetic",
@@ -408,6 +439,7 @@ def import_sample_json(
             is_blocked=edge.get("is_blocked", False),
             in_service=edge.get("in_service", True),
         )
+        waypoints = _normalize_waypoints(edge.get("waypoints"))
         base_record = {
             "edge_id": edge["id"],
             "from_node": from_id,
@@ -439,6 +471,7 @@ def import_sample_json(
                 raw_status=edge.get("verification_status"),
                 verified_flag=edge.get("verified"),
             ),
+            "waypoints_json": json.dumps(waypoints) if waypoints else None,
             "notes": edge.get("notes", ""),
         }
         repository.upsert_edge(conn, base_record)
@@ -449,6 +482,9 @@ def import_sample_json(
             rev_record["edge_id"] = f"{edge['id']}_REV"
             rev_record["from_node"] = to_id
             rev_record["to_node"] = from_id
+            rev_record["waypoints_json"] = (
+                json.dumps(list(reversed(waypoints))) if waypoints else None
+            )
             repository.upsert_edge(conn, rev_record)
             edges_inserted += 1
 
@@ -510,14 +546,29 @@ def import_csv_dir(
                 node_type = row["node_type"].strip().lower()
                 if node_type not in _VALID_NODE_TYPES:
                     node_type = "junction"
+                b_id = row.get("building_id", "").strip() or None
+                ref_coords = get_building_reference_coords(b_id)
+                lat_opt = _optional_float(row.get("lat"))
+                lon_opt = _optional_float(row.get("lon"))
+                if lat_opt is None and ref_coords is not None:
+                    lat_opt = ref_coords[0]
+                if lon_opt is None and ref_coords is not None:
+                    lon_opt = ref_coords[1]
+                ix_opt = _optional_float(row.get("indoor_x"))
+                iy_opt = _optional_float(row.get("indoor_y"))
+                default_ent = get_default_entrance_indoor_coords(row["node_id"].strip(), b_id)
+                if ix_opt is None and iy_opt is None and default_ent is not None:
+                    ix_opt, iy_opt = default_ent[2], default_ent[3]
                 node_record = {
                     "node_id": row["node_id"].strip(),
                     "name": row.get("name", "").strip() or row["node_id"].strip(),
                     "node_type": node_type,
-                    "building_id": row.get("building_id", "").strip() or None,
-                    "level": _optional_int(row.get("level")) or 0,
-                    "lat": float(row["lat"]),
-                    "lon": float(row["lon"]),
+                    "building_id": b_id,
+                    "level": _optional_int(row.get("level")) or (default_ent[1] if default_ent else 0),
+                    "lat": float(lat_opt if lat_opt is not None else row["lat"]),
+                    "lon": float(lon_opt if lon_opt is not None else row["lon"]),
+                    "indoor_x": ix_opt,
+                    "indoor_y": iy_opt,
                     "source": _to_source(row.get("source"), default="field_survey"),
                     "osm_ref": row.get("osm_ref", "").strip() or None,
                     "observed_date": (
@@ -572,6 +623,9 @@ def import_csv_dir(
                         else None
                     ),
                 )
+                waypoints = _normalize_waypoints(
+                    row.get("waypoints_json") or row.get("waypoints")
+                )
                 base_record = {
                     "edge_id": edge_id,
                     "from_node": from_id,
@@ -614,6 +668,7 @@ def import_csv_dir(
                         raw_status=row.get("verification_status") or row.get("verified")
                     ),
                     "surveyor": row.get("surveyor", "").strip() or None,
+                    "waypoints_json": json.dumps(waypoints) if waypoints else None,
                     "notes": row.get("notes", "").strip(),
                 }
                 repository.upsert_edge(conn, base_record)
@@ -628,6 +683,9 @@ def import_csv_dir(
                     rev_record["edge_id"] = f"{edge_id}_REV"
                     rev_record["from_node"] = to_id
                     rev_record["to_node"] = from_id
+                    rev_record["waypoints_json"] = (
+                        json.dumps(list(reversed(waypoints))) if waypoints else None
+                    )
                     repository.upsert_edge(conn, rev_record)
                     counts["edges"] += 1
 

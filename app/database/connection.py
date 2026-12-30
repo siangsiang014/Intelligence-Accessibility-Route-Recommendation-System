@@ -43,11 +43,16 @@ _COLUMN_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
         ("accessible_toilet", "TEXT NOT NULL DEFAULT 'unknown'"),
         ("facilities", "TEXT DEFAULT ''"),
     ],
+    "nodes": [
+        ("indoor_x", "REAL"),
+        ("indoor_y", "REAL"),
+    ],
     "edges": [
         ("edge_type", "TEXT NOT NULL DEFAULT 'walkway'"),
         ("surface_score", "REAL"),
         ("kerb", "TEXT NOT NULL DEFAULT 'unknown'"),
         ("slippery_when_wet", "TEXT NOT NULL DEFAULT 'unknown'"),
+        ("waypoints_json", "TEXT"),
     ],
 }
 

@@ -34,14 +34,63 @@
       <a class="report-link" href="{{ url_for('report') }}">{{ icon('flag') }}Spotted a barrier? Report it{{ icon('arrow') }}</a>
     </div>
   </aside>
-  <section class="map-region" aria-label="Interactive campus map">
-    <div id="map" role="region" aria-label="Campus map with illustrative location markers" tabindex="0"></div>
-    <div class="map-title"><span class="campus-dot"></span><div><strong>Faculty of Computing</strong><span>UTM · Johor Bahru</span></div></div>
-    <span class="map-demo-tag">Prototype map</span>
-    <div class="map-controls"><button id="zoom-in" class="icon-button" aria-label="Zoom in">{{ icon('plus') }}</button><button id="zoom-out" class="icon-button" aria-label="Zoom out">{{ icon('minus') }}</button><span></span><button id="reset-map" class="icon-button" aria-label="Fit campus locations">{{ icon('layers') }}</button></div>
-    <div id="map-status" class="map-status" role="status" hidden></div>
-    <details class="map-legend" open><summary>Map key {{ icon('chevron') }}</summary><div><span class="legend-line"></span>Selected route</div><div><span class="legend-place"></span>Campus location</div></details>
-    <div class="map-caption">A more accessible way across campus.</div>
+  <section class="map-region" id="map-region" aria-label="Interactive campus map">
+    <div class="outdoor-stage" id="outdoor-stage">
+      <div id="map" role="region" aria-label="Campus map with illustrative location markers" tabindex="0"></div>
+      <div class="map-title"><span class="campus-dot"></span><div><strong>Faculty of Computing</strong><span>UTM · Johor Bahru</span></div></div>
+      <span class="map-demo-tag">Prototype map</span>
+      <div class="map-controls">
+        <button id="zoom-in" class="icon-button" type="button" aria-label="Zoom in" title="Zoom in">{{ icon('plus') }}</button>
+        <button id="zoom-out" class="icon-button" type="button" aria-label="Zoom out" title="Zoom out">{{ icon('minus') }}</button>
+        <span></span>
+        <button id="reset-map" class="icon-button" type="button" aria-label="Fit campus locations" title="Fit campus locations">{{ icon('layers') }}</button>
+        <span></span>
+        <button id="basemap-toggle" class="icon-button basemap-icon-btn" type="button" aria-pressed="false" aria-label="Toggle satellite imagery" title="Satellite view">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        </button>
+      </div>
+      <div id="map-status" class="map-status" role="status" hidden></div>
+      <details class="map-legend" open><summary>Map key {{ icon('chevron') }}</summary><div><span class="legend-line"></span>Selected route</div><div><span class="legend-place"></span>Campus location</div></details>
+      <div class="map-caption">A more accessible way across campus.</div>
+    </div>
+
+    {# Unified non-blocking top-right switcher persisted across Outdoor & Indoor #}
+    <div class="indoor-launcher" id="indoor-launcher" role="group" aria-label="Switch between outdoor campus map and 2D indoor floorplans" hidden>
+      <button type="button" class="indoor-pill-btn is-open" id="indoor-back" aria-pressed="true" title="View outdoor campus map">Campus</button>
+      <span class="indoor-launcher-divider" aria-hidden="true"></span>
+      <div id="indoor-launcher-buttons"></div>
+    </div>
+
+    <div class="indoor-view" id="indoor-view" role="region" aria-label="2D indoor floorplan viewer" hidden>
+      <div id="indoor-map" class="indoor-canvas" tabindex="0"></div>
+      <div id="indoor-hover-card" class="indoor-hover-card" role="tooltip" hidden></div>
+      <div class="indoor-floating-badge">
+        <span class="campus-dot"></span>
+        <div>
+          <strong id="indoor-title">Block N28 · Aras 1</strong>
+          <span id="indoor-subtitle">2D indoor floorplan</span>
+        </div>
+      </div>
+      <div class="indoor-search-wrap" id="indoor-search-wrap" hidden>
+        <div class="indoor-search-box">
+          <input id="indoor-search-input" type="search" placeholder="Find room, lab, lecturer, OKU toilet…" aria-label="Search indoor rooms across all floors" autocomplete="off">
+          <button id="indoor-search-clear" type="button" class="indoor-search-clear" aria-label="Clear room search" hidden>&times;</button>
+        </div>
+        <div class="indoor-filter-strip" id="indoor-filter-strip" role="group" aria-label="Filter indoor room categories"></div>
+        <ul class="indoor-search-results" id="indoor-search-results" role="listbox" aria-label="Matching rooms" hidden></ul>
+      </div>
+      <nav class="indoor-floors" aria-label="Floor switcher">
+        <div id="indoor-floors-list"></div>
+      </nav>
+      <button id="indoor-fit" type="button" class="indoor-fit-btn" aria-label="Reset floorplan view" title="Reset floorplan view">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <details class="map-legend indoor-poi-legend" id="indoor-poi-legend" hidden>
+        <summary>Room key {{ icon('chevron') }}</summary>
+        <div class="indoor-poi-legend-grid" id="indoor-poi-legend-grid"></div>
+      </details>
+      <div class="indoor-guidance" id="indoor-guidance" role="status" aria-live="polite" hidden></div>
+    </div>
   </section>
 </main>
 {% endblock %}

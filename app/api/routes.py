@@ -18,6 +18,7 @@ from flask import Blueprint, current_app, jsonify, request
 from app.cognitive import route_engine as cognitive_route_engine
 from app.database import repository
 from app.database.connection import get_db
+from app.services.indoor_service import attach_indoor_breakdown
 from app.services.validation import validate_route_request
 
 routes_bp = Blueprint("routes_api", __name__)
@@ -92,6 +93,13 @@ def recommend_route_endpoint():
                         "baseline_expanded_nodes": 0,
                     },
                     "alternative_route": None,
+                    "indoor": {
+                        "has_indoor": False,
+                        "involved_buildings": [],
+                        "segments": [],
+                        "floor_transitions": [],
+                        "building_transitions": [],
+                    },
                     "response_time_ms": round((time.perf_counter() - t0) * 1000.0, 2),
                 }
             ),
@@ -135,5 +143,6 @@ def recommend_route_endpoint():
     result.setdefault("start", req["start"])
     result.setdefault("destination", req["destination"])
     result.setdefault("rain", req["weather"] == "raining")
+    attach_indoor_breakdown(result, nodes, edges)
     result["response_time_ms"] = round((time.perf_counter() - t0) * 1000.0, 2)
     return jsonify(result), 200

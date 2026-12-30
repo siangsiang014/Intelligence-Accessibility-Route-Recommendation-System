@@ -1,0 +1,946 @@
+/* Full-pane Click-to-Switch 2D Indoor & Outdoor Map styles.
+   - Click a building on the outdoor map (or top-right segmented capsule) to switch cleanly
+     into spacious full-pane 2D indoor floorplan; click "Campus" (or Esc) to switch back.
+   - Hover-only marker names on both outdoor and 2D indoor maps. */
+
+.outdoor-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Hover-only names on Outdoor Campus Map markers */
+.place-marker-content span {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(2px) scale(0.97);
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s;
+}
+
+.place-marker:hover .place-marker-content span,
+.place-marker:focus-visible .place-marker-content span,
+.place-marker:focus-within .place-marker-content span {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+/* Satellite icon button inside .map-controls */
+.basemap-icon-btn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.basemap-icon-btn[aria-pressed="true"] {
+  color: var(--brand, #76243c);
+  background: #f8eff2;
+}
+
+body.is-satellite #map .leaflet-tile-pane {
+  filter: none;
+}
+
+/* Clickable N28 / N28A building footprint hover tooltip on outdoor map */
+.leaflet-tooltip.bldg-footprint-tip {
+  background: #272b30;
+  color: #ffffff;
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  box-shadow: 0 3px 10px #00000029;
+}
+
+.leaflet-tooltip.bldg-footprint-tip::before {
+  border-top-color: #272b30;
+}
+
+.map-demo-tag {
+  display: none;
+}
+
+.indoor-launcher[hidden],
+.indoor-view[hidden],
+.indoor-guidance[hidden] {
+  display: none !important;
+}
+
+/* Unified, non-blocking top-right segmented capsule: [ Campus | N28 | N28A ]
+   Stays in the exact same corner across Outdoor & Indoor for effortless 1-click switching */
+.indoor-launcher {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: #ffffff;
+  border: 1px solid #00000014;
+  border-radius: 999px;
+  box-shadow: 0 3px 14px #27302a18;
+  z-index: 700;
+}
+
+.indoor-launcher-divider {
+  width: 1px;
+  height: 16px;
+  background: #e2e4e7;
+  margin: 0 2px;
+}
+
+#indoor-launcher-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.indoor-pill-btn {
+  position: relative;
+  height: 30px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted, #60666d);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+  white-space: nowrap;
+}
+
+.indoor-pill-btn:hover {
+  background: #f3f4f6;
+  color: var(--ink, #272b30);
+}
+
+.indoor-pill-btn.has-route::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 5px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--brand, #76243c);
+}
+
+.indoor-pill-btn.is-open,
+.indoor-pill-btn.is-open:hover {
+  background: var(--brand, #76243c);
+  color: #ffffff;
+}
+
+.indoor-pill-btn.is-open.has-route::after {
+  background: #ffffff;
+}
+
+/* Full-Pane 2D Indoor View — Spacious pure-white architectural sheet */
+.indoor-view {
+  position: absolute;
+  inset: 0;
+  z-index: 600;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.indoor-canvas,
+#indoor-map.leaflet-container {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #ffffff;
+}
+
+/* Minimal top-left floating title badge (matches outdoor .map-title, zero header bar bloat) */
+.indoor-floating-badge {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 15px;
+  background: #ffffff;
+  border: 1px solid #00000010;
+  border-radius: 10px;
+  box-shadow: 0 3px 14px #27302a12;
+  z-index: 650;
+  pointer-events: none;
+}
+
+.indoor-floating-badge strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink, #272b30);
+}
+
+.indoor-floating-badge span:not(.campus-dot) {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted, #60666d);
+  margin-top: 2px;
+}
+
+/* Slim Numeric Floor Rail (5 · 4 · 3 · 2 · 1) in right margin */
+.indoor-floors {
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid #00000014;
+  border-radius: 999px;
+  box-shadow: 0 3px 14px #27302a16;
+  z-index: 650;
+}
+
+#indoor-floors-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.indoor-floor-btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted, #60666d);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.indoor-floor-btn:hover {
+  background: #f3f4f6;
+  color: var(--ink, #272b30);
+}
+
+.indoor-floor-btn[aria-pressed="true"] {
+  background: var(--brand, #76243c);
+  color: #ffffff;
+}
+
+.indoor-floor-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brand, #76243c);
+}
+
+.indoor-floor-btn[aria-pressed="true"] .indoor-floor-dot {
+  background: #ffffff;
+}
+
+/* Single discreet Reset-View icon button in bottom-right margin */
+.indoor-fit-btn {
+  position: absolute;
+  right: 23px;
+  bottom: 22px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #00000014;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--muted, #60666d);
+  box-shadow: 0 2px 10px #27302a14;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 650;
+  transition: color 0.14s ease, background 0.14s ease;
+}
+
+.indoor-fit-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.indoor-fit-btn:hover {
+  color: var(--brand, #76243c);
+  background: #f8eff2;
+}
+
+/* Floating compact transfer pill at bottom-center ONLY when active route needs floor change */
+.indoor-guidance {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100% - 110px));
+  padding: 8px 10px 8px 16px;
+  background: #ffffff;
+  border: 1px solid #ead5dc;
+  border-radius: 999px;
+  box-shadow: 0 4px 18px #27302a1a;
+  font-size: 12.5px;
+  color: var(--ink, #272b30);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 650;
+  white-space: nowrap;
+}
+
+.indoor-guidance-body {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.indoor-guidance-body strong {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--brand, #76243c);
+  margin-right: 6px;
+}
+
+.indoor-guidance-action {
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--brand, #76243c);
+  color: #ffffff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.indoor-guidance-action:hover {
+  background: #59182c;
+}
+
+/* 2D Indoor Architectural Icon Pins — Name shown ONLY on Hover / Focus */
+.indoor-node-marker {
+  background: none;
+  border: 0;
+}
+
+.indoor-pin {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #5d646b;
+  color: #272b30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 7px #00000022;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.indoor-pin svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.indoor-pin:hover,
+.indoor-node-marker:focus-visible .indoor-pin {
+  transform: translate(-50%, -50%) scale(1.12);
+  z-index: 30;
+}
+
+.indoor-pin.role-lift {
+  border-color: #1f5f8b;
+  color: #1f5f8b;
+  background: #f4f9fd;
+}
+
+.indoor-pin.role-stairs {
+  border-color: #8a5a10;
+  color: #8a5a10;
+  background: #fffaf0;
+}
+
+.indoor-pin.role-entrance {
+  border-color: #276345;
+  color: #276345;
+  background: #f2faf5;
+}
+
+.indoor-pin.is-transfer,
+.indoor-pin.is-endpoint {
+  border-color: var(--brand, #76243c);
+  background: var(--brand, #76243c);
+  color: #ffffff;
+  box-shadow: 0 0 0 4px #76243c29;
+}
+
+.indoor-pin-label {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%) translateY(3px);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #272b30;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  box-shadow: 0 3px 10px #00000028;
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s;
+}
+
+.indoor-pin-label::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -4px;
+  border: 4px solid transparent;
+  border-top-color: #272b30;
+}
+
+.indoor-pin:hover .indoor-pin-label,
+.indoor-node-marker:focus-visible .indoor-pin-label,
+.indoor-node-marker:focus-within .indoor-pin-label {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+.indoor-popup-actions {
+  display: flex;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.indoor-popup-btn {
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--brand, #76243c);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--brand, #76243c);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.indoor-popup-btn:hover {
+  background: var(--brand, #76243c);
+  color: #ffffff;
+}
+
+/* Compact route result indoor step links inside sidebar */
+.indoor-route-steps {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: #faf6f7;
+  border: 1px solid #ead8de;
+  border-radius: 8px;
+}
+
+.indoor-route-steps h3 {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--brand, #76243c);
+  margin: 0 0 6px;
+}
+
+.indoor-step-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.indoor-step-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink, #272b30);
+}
+
+.indoor-step-open {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid #dcc0c9;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--brand, #76243c);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.indoor-step-open:hover {
+  background: var(--brand, #76243c);
+  border-color: var(--brand, #76243c);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Interactive Indoor Room Directory (POI Hover Cards, Category Pins & Search)
+   ========================================================================== */
+.indoor-search-wrap[hidden],
+.indoor-hover-card[hidden],
+.indoor-poi-legend[hidden] {
+  display: none !important;
+}
+
+.indoor-search-wrap {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(350px, calc(100% - 410px));
+  min-width: 220px;
+  z-index: 680;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.indoor-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #00000018;
+  border-radius: 999px;
+  box-shadow: 0 3px 14px #27302a16;
+}
+
+.indoor-search-box input {
+  width: 100%;
+  height: 38px;
+  padding: 0 34px 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink, #272b30);
+  font: inherit;
+  font-size: 13px;
+}
+
+.indoor-search-box input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.indoor-search-box input::placeholder {
+  color: var(--muted, #60666d);
+}
+
+.indoor-search-clear {
+  position: absolute;
+  right: 5px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted, #60666d);
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.indoor-search-clear:hover {
+  background: #f1f3f5;
+  color: var(--ink, #272b30);
+}
+
+.indoor-filter-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.indoor-filter-pill {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid #00000014;
+  border-radius: 999px;
+  background: #ffffffeb;
+  color: var(--muted, #60666d);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  box-shadow: 0 2px 6px #27302a12;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.indoor-filter-pill:hover {
+  color: var(--ink, #272b30);
+  border-color: #c7b1b8;
+}
+
+.indoor-filter-pill[aria-pressed="true"] {
+  background: var(--brand, #76243c);
+  border-color: var(--brand, #76243c);
+  color: #ffffff;
+}
+
+.indoor-filter-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.indoor-filter-pill[aria-pressed="true"] .indoor-filter-dot {
+  background: #ffffff !important;
+}
+
+.indoor-search-results {
+  list-style: none;
+  margin: 0;
+  padding: 5px;
+  background: #ffffff;
+  border: 1px solid #00000016;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #1d242b24;
+  max-height: 270px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.indoor-search-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.indoor-search-item:hover,
+.indoor-search-item:focus-visible {
+  background: #f8eff2;
+}
+
+.indoor-search-item-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.indoor-search-item-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ink, #272b30);
+}
+
+.indoor-search-item-name span.txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.indoor-search-item-sub {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--muted, #60666d);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.indoor-search-floor-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f2f4f6;
+  color: var(--ink, #272b30);
+  flex-shrink: 0;
+}
+
+.indoor-search-empty {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--muted, #60666d);
+  text-align: center;
+}
+
+/* Interactive Room POI Pin (compact 22px for dense corridors, scales cleanly on hover) */
+.indoor-poi-pin {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--poi-bg, #ffffff);
+  border: 2px solid var(--poi-color, #76243c);
+  color: var(--poi-color, #76243c);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 1.5px #ffffff, 0 2px 6px #00000028;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+}
+
+.indoor-poi-pin svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.indoor-poi-pin:hover,
+.indoor-node-marker:focus-visible .indoor-poi-pin {
+  transform: translate(-50%, -50%) scale(1.25);
+  box-shadow: 0 0 0 2px #ffffff, 0 4px 12px #00000036;
+  z-index: 40;
+}
+
+.indoor-poi-pin.is-highlighted {
+  background: var(--poi-color, #76243c);
+  color: #ffffff;
+  transform: translate(-50%, -50%) scale(1.32);
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 7px #76243c38;
+  z-index: 50;
+}
+
+.indoor-poi-pin.is-dimmed {
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+/* Rich Floating Hover Card for Room Details */
+.indoor-hover-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 760;
+  width: min(292px, calc(100% - 28px));
+  padding: 11px 13px;
+  background: #ffffff;
+  border: 1px solid #dadde2;
+  border-top: 3px solid var(--card-accent, #76243c);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px #1b222929;
+  pointer-events: none;
+  color: var(--ink, #272b30);
+}
+
+.indoor-hover-card.is-pinned {
+  pointer-events: auto;
+}
+
+.ihc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.ihc-cat {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--card-accent, #76243c);
+}
+
+.ihc-code {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: #f1f3f5;
+  color: var(--ink, #272b30);
+}
+
+.ihc-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink, #272b30);
+}
+
+.ihc-floor {
+  font-size: 12px;
+  color: var(--muted, #60666d);
+  margin-top: 2px;
+}
+
+.ihc-desc {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #3a4047;
+  margin-top: 6px;
+}
+
+.ihc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.ihc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  background: #f3f4f6;
+  color: #3e454d;
+}
+
+.ihc-badge.is-good {
+  background: #edf7f1;
+  color: var(--positive, #276345);
+}
+
+.ihc-badge.is-warn {
+  background: #fff7e7;
+  color: var(--warning, #765015);
+}
+
+.ihc-badge.is-bad {
+  background: #fdeeee;
+  color: #a12626;
+}
+
+.ihc-hours {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--muted, #60666d);
+}
+
+/* Collapsible bottom-left Room Key inside Indoor Viewer */
+.indoor-poi-legend {
+  bottom: 22px;
+  left: 22px;
+  min-width: 196px;
+  max-width: 248px;
+  z-index: 650;
+}
+
+.indoor-poi-legend-grid {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px !important;
+  margin-top: 9px !important;
+}
+
+.indoor-poi-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--muted, #60666d);
+}
+
+.indoor-poi-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1120px) {
+  .indoor-search-wrap {
+    top: 88px;
+    left: 22px;
+    transform: none;
+    width: min(320px, calc(100% - 92px));
+  }
+  .indoor-filter-strip {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 700px) {
+  .indoor-launcher {
+    top: 14px;
+    right: 14px;
+  }
+  .indoor-floating-badge {
+    top: 14px;
+    left: 14px;
+    padding: 8px 12px;
+  }
+  .indoor-search-wrap {
+    top: 76px;
+    left: 14px;
+    width: calc(100% - 74px);
+    min-width: 0;
+  }
+  .indoor-floors {
+    right: 14px;
+  }
+  .indoor-fit-btn {
+    right: 15px;
+    bottom: 14px;
+  }
+  .indoor-poi-legend {
+    display: none;
+  }
+}

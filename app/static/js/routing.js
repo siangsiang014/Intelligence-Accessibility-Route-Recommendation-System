@@ -1,5 +1,6 @@
 import {getRoute} from './api.js';
 import {clearRoute,showRoute,selectEndpoints} from './map.js';
+import {clearActiveIndoorRoute,renderRouteIndoorSteps,setActiveIndoorRoute} from './indoor.js';
 
 const profileGuidance = {
   wheelchair: 'Excludes stairs, uncut kerbs and paths known to be too narrow for a wheelchair.',
@@ -71,7 +72,7 @@ export function initRouting(){
     result.hidden=true;empty.hidden=false;
     button.querySelector('span').textContent='Find a route';
     updateGuidance();validateEndpoints();
-    clearRoute();selectEndpoints(form.start.value,form.destination.value);
+    clearRoute();clearActiveIndoorRoute();selectEndpoints(form.start.value,form.destination.value);
   }
   form.addEventListener('change',invalidate);
   document.getElementById('swap').addEventListener('click',()=>{[form.start.value,form.destination.value]=[form.destination.value,form.start.value];invalidate();});
@@ -113,8 +114,11 @@ export function initRouting(){
           facts.append(fact);
         }
         showRoute(route.leaflet_points);
+        setActiveIndoorRoute(route);
+        renderRouteIndoorSteps(route, result);
       } else {
         clearRoute();
+        clearActiveIndoorRoute();
         result.querySelector('.route-warning').textContent = 'No path meets the current constraints. Check another entrance or try again later.';
       }
       for (const warning of route.warnings || []) {

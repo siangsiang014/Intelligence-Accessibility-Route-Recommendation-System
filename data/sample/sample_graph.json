@@ -15,6 +15,8 @@
       "level": 1,
       "lat": 1.5639408682622038,
       "lon": 103.63806438485148,
+      "indoor_x": 1015.0,
+      "indoor_y": 355.0,
       "coords": "measured"
     },
     {
@@ -23,8 +25,8 @@
       "type": "junction",
       "building": null,
       "level": 0,
-      "lat": 1.56413,
-      "lon": 103.63796,
+      "lat": 1.563955,
+      "lon": 103.637860,
       "coords": "approximate"
     },
     {
@@ -33,8 +35,10 @@
       "type": "junction",
       "building": "N28",
       "level": 1,
-      "lat": 1.5642,
-      "lon": 103.63785,
+      "lat": 1.564330,
+      "lon": 103.637878,
+      "indoor_x": 480.0,
+      "indoor_y": 352.0,
       "coords": "approximate"
     },
     {
@@ -43,8 +47,10 @@
       "type": "junction",
       "building": "N28A",
       "level": 2,
-      "lat": 1.5646,
-      "lon": 103.6374,
+      "lat": 1.564685,
+      "lon": 103.637470,
+      "indoor_x": 962.0,
+      "indoor_y": 252.0,
       "coords": "approximate"
     },
     {
@@ -55,6 +61,8 @@
       "level": 1,
       "lat": 1.5647271230259225,
       "lon": 103.6372970693137,
+      "indoor_x": 758.0,
+      "indoor_y": 362.0,
       "coords": "measured"
     }
   ],
@@ -77,6 +85,9 @@
       "in_service": true,
       "survey_date": null,
       "verified": false,
+      "waypoints": [
+        [1.563932, 103.637965]
+      ],
       "notes": "Outdoor stairs down from outside N28 entrance to the parking lot. About 10-15 steps; distance and width estimated."
     },
     {
@@ -97,6 +108,11 @@
       "in_service": true,
       "survey_date": null,
       "verified": false,
+      "waypoints": [
+        [1.563914, 103.638080],
+        [1.563845, 103.637995],
+        [1.563880, 103.637895]
+      ],
       "notes": "Road down to the parking lot, about 12 degrees, no footpath: pedestrians walk on the road with cars. Uncovered."
     },
     {
@@ -117,6 +133,14 @@
       "in_service": true,
       "survey_date": null,
       "verified": false,
+      "waypoints": [
+        [1.563895, 103.637715],
+        [1.564002, 103.637583],
+        [1.564154, 103.637393],
+        [1.564332, 103.637361],
+        [1.564471, 103.637382],
+        [1.564643, 103.637448]
+      ],
       "notes": "Walk through the parking lots to N28A on the road surface; no footpath, no cover."
     },
     {
@@ -137,6 +161,11 @@
       "in_service": true,
       "survey_date": null,
       "verified": false,
+      "waypoints": [
+        [1.564009, 103.638054],
+        [1.564169, 103.638025],
+        [1.564207, 103.637987]
+      ],
       "notes": "Indoor route through N28 corridor/classrooms. Open at all hours."
     },
     {
@@ -157,6 +186,11 @@
       "in_service": true,
       "survey_date": null,
       "verified": false,
+      "waypoints": [
+        [1.564392, 103.637778],
+        [1.564547, 103.637657],
+        [1.564700, 103.637627]
+      ],
       "notes": "Connecting bridge from N28 level 1 to N28A level 2. Roof only, open sides, so rain may blow in."
     },
     {

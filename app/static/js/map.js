@@ -1,8 +1,9 @@
 import { locations, locationLabel } from './api.js';
-let map, routeLayer, markers=[], userMarker, accuracyCircle, mapAvailable=false, selectedStart='', selectedDest='';
+let map, routeLayer, markers=[], userMarker, accuracyCircle, mapAvailable=false, selectedStart='', selectedDest='', lastRoutePoints=null;
 const status = message => { const node=document.getElementById('map-status'); node.textContent=message; node.hidden=!message; };
 // Location controls ask this before requesting a position they cannot draw.
 export function isMapAvailable(){ return mapAvailable; }
+export function getOutdoorMap(){ return map; }
 export function initMap() {
   if(!window.L) {
     mapAvailable=false;
@@ -13,25 +14,67 @@ export function initMap() {
     return false;
   }
   mapAvailable=true;
-  map=L.map('map',{zoomControl:false,scrollWheelZoom:true}).setView([1.5637,103.6378],17);
-  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  map=L.map('map',{zoomControl:false,scrollWheelZoom:true}).setView([1.5642,103.6377],17);
+  const streetTiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
     maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
-  }).addTo(map);
+  });
+  const satelliteTiles=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+    maxZoom:19,attribution:'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics'
+  });
+  let isSatellite=false;
+  try{isSatellite=sessionStorage.getItem('utm-access-basemap')==='satellite';}catch{}
+  const applyBasemap=sat=>{
+    isSatellite=sat;
+    document.body.classList.toggle('is-satellite',sat);
+    if(sat){if(map.hasLayer(streetTiles))map.removeLayer(streetTiles);if(!map.hasLayer(satelliteTiles))satelliteTiles.addTo(map);}
+    else{if(map.hasLayer(satelliteTiles))map.removeLayer(satelliteTiles);if(!map.hasLayer(streetTiles))streetTiles.addTo(map);}
+    const toggleBtn=document.getElementById('basemap-toggle');
+    if(toggleBtn){
+      toggleBtn.setAttribute('aria-pressed',String(sat));
+      toggleBtn.title=sat?'Switch to street map':'Switch to satellite view';
+    }
+    try{sessionStorage.setItem('utm-access-basemap',sat?'satellite':'street');}catch{}
+  };
   let tileBatchFailed=false;
-  tiles.on('loading',()=>{tileBatchFailed=false;});
-  tiles.on('tileerror',()=>{tileBatchFailed=true;status('Some map tiles could not load. Check your connection. Prototype location pins and routes are not verified campus data.');});
-  tiles.on('load',()=>{if(!tileBatchFailed)status('');});
-  locations.forEach(place=>{
+  for(const layer of [streetTiles,satelliteTiles]){
+    layer.on('loading',()=>{tileBatchFailed=false;});
+    layer.on('tileerror',()=>{tileBatchFailed=true;status('Some map tiles could not load. Check your connection. Prototype location pins and routes are not verified campus data.');});
+    layer.on('load',()=>{if(!tileBatchFailed)status('');});
+  }
+  applyBasemap(isSatellite);
+  document.getElementById('basemap-toggle')?.addEventListener('click',()=>applyBasemap(!isSatellite));
+  locations.filter(place=>!place.is_indoor).forEach(place=>{
     const marker=L.marker(place.position,{icon:placeIcon(place),title:`${locationLabel(place)}: illustrative position`,alt:`${locationLabel(place)}: illustrative position`}).addTo(map);
     const content=document.createElement('div');
     const title=document.createElement('strong'); title.textContent=place.name;
     const note=document.createElement('p'); note.textContent=`${place.description}. Verification status: ${place.verification_status}.`;
-    content.append(title,note);marker.bindPopup(content);markers.push({place,marker});
+    content.append(title,note);
+    const bId=String(place.building_id||'').toUpperCase();
+    if(bId==='N28'||bId==='N28A'){
+      const btn=document.createElement('button');
+      btn.type='button';btn.className='indoor-popup-btn';
+      btn.textContent=`Open ${bId} 2D indoor map`;
+      btn.addEventListener('click',()=>{marker.closePopup();document.dispatchEvent(new CustomEvent('iars:open-indoor',{detail:{buildingId:bId,level:place.level>0?place.level:1}}));});
+      content.append(btn);
+    }
+    marker.bindPopup(content);markers.push({place,marker});
   });
   document.getElementById('zoom-in').addEventListener('click',()=>map.zoomIn());
   document.getElementById('zoom-out').addEventListener('click',()=>map.zoomOut());
   document.getElementById('reset-map').addEventListener('click',fitCampus);
   new ResizeObserver(()=>map.invalidateSize()).observe(document.getElementById('map'));
+  document.addEventListener('iars:indoor-layout-change',()=>{
+    if(!map)return;
+    requestAnimationFrame(()=>{
+      map.invalidateSize();
+      if(lastRoutePoints?.length){
+        map.fitBounds(L.latLngBounds(lastRoutePoints),{padding:[36,48],maxZoom:18,animate:false});
+      }else{
+        fitCampus();
+      }
+      refreshMarkerIcons();
+    });
+  });
   // On small maps the open legend would cover markers (and their 44px
   // targets); start it collapsed there -- its summary stays tappable.
   if(document.getElementById('map').clientWidth<560)document.querySelector('.map-legend')?.removeAttribute('open');
@@ -86,13 +129,13 @@ export function fitCampus(){
   // the shortest maps that would crush the fit, so only when height allows.
   const bottomPad=map.getSize().y<300?64:112;
   map.fitBounds(L.latLngBounds(locations.map(p=>p.position)),tight
-    ?{paddingTopLeft:[28,80],paddingBottomRight:[64,bottomPad],maxZoom:17,animate:false}
-    :{padding:[70,95],maxZoom:17,animate:false});
+    ?{paddingTopLeft:[28,80],paddingBottomRight:[64,bottomPad],maxZoom:18,animate:false}
+    :{padding:[70,95],maxZoom:18,animate:false});
 }
-export function clearRoute(){if(map&&routeLayer){map.removeLayer(routeLayer);routeLayer=null;}}
+export function clearRoute(){lastRoutePoints=null;if(map&&routeLayer){map.removeLayer(routeLayer);routeLayer=null;}}
 export function showRoute(points){
   if(!map)return;
-  clearRoute();routeLayer=L.layerGroup().addTo(map);
+  clearRoute();lastRoutePoints=points;routeLayer=L.layerGroup().addTo(map);
   L.polyline(points,{color:'#fff',weight:10,opacity:1}).addTo(routeLayer);
   L.polyline(points,{color:'#76243c',weight:5,opacity:1,lineCap:'round'}).addTo(routeLayer);
   // Keep both endpoint markers clear of the floating map controls/legend.
