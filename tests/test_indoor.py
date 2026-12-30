@@ -554,209 +554,55 @@ def test_csv_importer_supports_indoor_xy_and_default_building_latlon(tmp_path: P
         conn.close()
 
 
-def test_indoor_survey_page_and_static_assets_serve_cleanly(client):
-    """GET /indoor-survey serves the dedicated 2D indoor node & edge field survey tool."""
-    res = client.get("/indoor-survey")
+def test_n28a_surveyed_poi_directory_api_and_main_viewer_shell(client):
+    """GET /api/indoor/poi/N28A serves all 154 verified surveyed room POIs for interactive hover viewing."""
+    res = client.get("/api/indoor/poi/N28A")
     assert res.status_code == 200
-    html = res.get_data(as_text=True)
-    assert 'id="survey-map"' in html
-    assert 'id="btn-export-csv"' in html
-    assert 'data-mode="add-node"' in html
-    assert 'data-mode="add-edge"' in html
-    assert "css/indoor_survey.css" in html
-    assert "js/indoor_survey.js" in html
+    payload = res.get_json()
+    assert payload["building_id"] == "N28A"
+    assert payload["interactive_only"] is True
+    assert payload["summary"]["total_nodes"] == 154
+    assert payload["summary"]["verified_nodes"] == 154
+    assert payload["summary"]["per_floor"] == {
+        "Aras 1": 25,
+        "Aras 2": 49,
+        "Aras 3": 22,
+        "Aras 4": 27,
+        "Aras 5": 31,
+    }
 
-    for asset in ("/static/css/indoor_survey.css", "/static/js/indoor_survey.js"):
-        asset_res = client.get(asset)
-        assert asset_res.status_code == 200
-        asset_res.close()
+    nodes = payload["nodes"]
+    assert len(nodes) == 154
+    for n in nodes:
+        assert n["name"].strip() != ""
+        assert n["name"] == n["name"].strip()
+        assert 1 <= int(n["level"]) <= 5
+        assert 0 <= float(n["indoor_x"]) <= 1152
+        assert 0 <= float(n["indoor_y"]) <= 864
 
+    by_code = {n["room_code"]: n for n in nodes if n.get("room_code")}
+    assert by_code["02-34-01"]["name"] == "Makmal Pengajaran 2"
+    assert by_code["01-06-01"]["name"] == "Dewan Seminar Kejora"
+    assert by_code["03-27-01"]["name"] == "Pejabat Dekan"
+    assert by_code["04-12-01"]["name"] == "UTM-CSM Cyber Security Lab"
+    assert by_code["05-01-01"]["name"] == "AFCLAB"
+    assert by_code["05-10-01"]["level"] == 5
 
-def test_indoor_survey_js_export_imports_and_routes_end_to_end(tmp_path: Path, app, client):
-    """Verify indoor_survey.js shaft cloning, 2-anchor WGS84 projection, and CSV export import cleanly."""
-    import json
-    import shutil
-    import subprocess
+    # N28 returns empty directory gracefully; unknown building returns 404
+    n28_res = client.get("/api/indoor/poi/N28")
+    assert n28_res.status_code == 200
+    assert n28_res.get_json()["nodes"] == []
 
-    node_bin = shutil.which("node")
-    if not node_bin:
-        return
+    bad_res = client.get("/api/indoor/poi/UNKNOWN")
+    assert bad_res.status_code == 404
 
-    root_dir = Path(__file__).resolve().parent.parent
-    js_module_url = (root_dir / "app" / "static" / "js" / "indoor_survey.js").as_uri()
-    script = f"""
-      import {{
-        createStarterState,
-        projectIndoorToWgs84,
-        estimateEdgeDistanceM,
-        cloneVerticalShaft,
-        auditBuildingAccessibility,
-        buildCsvBundle,
-      }} from {json.dumps(js_module_url)};
+    # Main index page includes the interactive hover card, search input, and room key legend
+    index_html = client.get("/").get_data(as_text=True)
+    assert 'id="indoor-hover-card"' in index_html
+    assert 'id="indoor-search-input"' in index_html
+    assert 'id="indoor-poi-legend"' in index_html
 
-      const state = createStarterState('2026-12-25');
-
-      // 1. Place a lift landing on N28 Aras 1 between N28_ENT (1015,355) and N28_BRIDGE (480,352)
-      const liftProj = projectIndoorToWgs84('N28', 760, 340);
-      const liftL1 = {{
-        node_id: 'N28_L1_LIFT_01',
-        name: 'N28 Central Lift (Aras 1)',
-        role: 'lift',
-        node_type: 'junction',
-        selectable: false,
-        is_portal: false,
-        building_id: 'N28',
-        level: 1,
-        indoor_x: 760,
-        indoor_y: 340,
-        lat: liftProj.lat,
-        lon: liftProj.lon,
-        observed_date: '2026-12-25',
-        verification_status: 'verified',
-        notes: 'Twin passenger lift',
-      }};
-      state.nodes.push(liftL1);
-
-      // Clone vertical lift shaft across Aras 1, 2, 3
-      const clonedLift = cloneVerticalShaft(state, liftL1, {{
-        targetLevels: [1, 2, 3],
-        edgeType: 'lift',
-        widthM: '1.2',
-        openHours: '07:30-22:00',
-      }});
-
-      // Place a stair landing on N28 Aras 1 and clone to Aras 3
-      const stairProj = projectIndoorToWgs84('N28', 790, 360);
-      const stairL1 = {{
-        node_id: 'N28_L1_STAIRS_01',
-        name: 'N28 Central Stairs (Aras 1)',
-        role: 'stairs',
-        node_type: 'junction',
-        selectable: false,
-        is_portal: false,
-        building_id: 'N28',
-        level: 1,
-        indoor_x: 790,
-        indoor_y: 360,
-        lat: stairProj.lat,
-        lon: stairProj.lon,
-        observed_date: '2026-12-25',
-        verification_status: 'verified',
-        notes: '',
-      }};
-      state.nodes.push(stairL1);
-      cloneVerticalShaft(state, stairL1, {{
-        targetLevels: [1, 3],
-        edgeType: 'stairs',
-        stairCountPerFloor: '20',
-        widthM: '1.5',
-      }});
-
-      // Place a selectable room on N28 Aras 3
-      const labProj = projectIndoorToWgs84('N28', 610, 300);
-      const labL3 = {{
-        node_id: 'N28_L3_ROOM_01',
-        name: 'Cognitive Computing Lab (N28-305)',
-        role: 'room',
-        node_type: 'level',
-        selectable: true,
-        is_portal: false,
-        building_id: 'N28',
-        level: 3,
-        indoor_x: 610,
-        indoor_y: 300,
-        lat: labProj.lat,
-        lon: labProj.lon,
-        observed_date: '2026-12-25',
-        verification_status: 'verified',
-        notes: 'Step-free doorway',
-      }};
-      state.nodes.push(labL3);
-
-      const byId = Object.fromEntries(state.nodes.map(n => [n.node_id, n]));
-      const addCorr = (id, a, b, distOverride = null) => {{
-        state.edges.push({{
-          edge_id: id,
-          from_node: a,
-          to_node: b,
-          edge_type: 'corridor',
-          distance_m: distOverride ?? estimateEdgeDistanceM(byId[a], byId[b], 'corridor'),
-          stairs: 'no',
-          stair_count: '',
-          ramp: 'no',
-          slope_deg: '0',
-          width_m: '1.8',
-          surface: 'tiles',
-          kerb: 'none',
-          covered: 'yes',
-          slippery_when_wet: 'no',
-          obstacles: 'none',
-          open_hours: '',
-          in_service: 'yes',
-          is_blocked: 'no',
-          surveyor: 'S1',
-          observed_date: '2026-12-25',
-          verification_status: 'verified',
-          notes: '',
-        }});
-      }};
-
-      // Connect liftL1 to BOTH N28_ENT and N28_BRIDGE (tests multi-portal A* distance admissibility!)
-      addCorr('E_SURV_ENT_LIFT', 'N28_ENT', 'N28_L1_LIFT_01');
-      addCorr('E_SURV_LIFT_BRIDGE', 'N28_L1_LIFT_01', 'N28_BRIDGE');
-      addCorr('E_SURV_ENT_STAIR', 'N28_ENT', 'N28_L1_STAIRS_01', 22.0);
-      addCorr('E_SURV_L3_LIFT_LAB', 'N28_L3_LIFT_01', 'N28_L3_ROOM_01');
-      addCorr('E_SURV_L3_STAIR_LAB', 'N28_L3_STAIRS_01', 'N28_L3_ROOM_01', 18.5);
-
-      const audit = auditBuildingAccessibility(state, 'N28');
-      const bundle = buildCsvBundle(state);
-      console.log(JSON.stringify({{ clonedLift, audit, bundle }}));
-    """
-    proc = subprocess.run(
-        [node_bin, "--input-type=module", "-e", script],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    out = json.loads(proc.stdout)
-    assert out["clonedLift"] == {"createdNodes": 2, "createdEdges": 2}
-    assert out["audit"]["ok"] is True
-    assert out["audit"]["stepFreeCount"] == 1
-
-    csv_dir = tmp_path / "survey_export"
-    csv_dir.mkdir()
-    (csv_dir / "nodes.csv").write_text(out["bundle"]["nodesCsv"], encoding="utf-8")
-    (csv_dir / "edges.csv").write_text(out["bundle"]["edgesCsv"], encoding="utf-8")
-    (csv_dir / "buildings.csv").write_text(out["bundle"]["buildingsCsv"], encoding="utf-8")
-
-    conn = connect_db(app.config["DATABASE_PATH"])
-    try:
-        counts = import_csv_dir(conn, csv_dir)
-        assert counts["nodes"] >= 9
-        assert counts["edges"] >= 16
-    finally:
-        conn.close()
-
-    # Room is selectable in /api/locations, while non-selectable lift/stair shaft landings stay hidden
-    locs = {loc["node_id"]: loc for loc in client.get("/api/locations").get_json()["locations"]}
-    assert "N28_L3_ROOM_01" in locs
-    assert locs["N28_L3_ROOM_01"]["is_indoor"] is True
-    assert "N28_L1_LIFT_01" not in locs
-    assert "N28_L1_STAIRS_01" not in locs
-
-    # Wheelchair route from outdoor N28_ENT to N28_L3_ROOM_01 takes the cloned Lift shaft to Aras 3
-    wc = client.post(
-        "/api/route",
-        json={
-            "start": "N28_ENT",
-            "destination": "N28_L3_ROOM_01",
-            "profile": "wheelchair",
-            "rain": False,
-            "query_time": "10:30",
-        },
-    ).get_json()
-    assert wc["reachable"] is True
-    assert wc["uses_lift"] is True
-    assert wc["indoor"]["has_indoor"] is True
-    assert any(tr["via"] == "lift" for tr in wc["indoor"]["floor_transitions"])
+    # Temporary data-collection survey tools are excluded from the production app
+    for removed_route in ("/survey", "/osm-survey", "/indoor-survey", "/n28a-survey"):
+        assert client.get(removed_route).status_code == 404
 

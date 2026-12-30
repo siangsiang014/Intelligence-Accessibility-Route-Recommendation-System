@@ -7,7 +7,6 @@ from flask import Blueprint, Flask, jsonify, request
 from app.api.admin import admin_bp
 from app.api.indoor import indoor_bp
 from app.api.locations import locations_bp
-from app.api.osm_survey import osm_survey_bp
 from app.api.reports import reports_bp
 from app.api.routes import routes_bp
 from app.services.validation import ValidationError
@@ -18,7 +17,6 @@ api_bp.register_blueprint(routes_bp)
 api_bp.register_blueprint(reports_bp)
 api_bp.register_blueprint(admin_bp)
 api_bp.register_blueprint(indoor_bp)
-api_bp.register_blueprint(osm_survey_bp)
 
 
 @api_bp.get("/health")

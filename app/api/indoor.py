@@ -5,8 +5,7 @@ from __future__ import annotations
 from flask import Blueprint, jsonify
 
 from app.database.connection import get_db
-from app.services.indoor_service import get_indoor_catalog
-from app.services.n28a_survey_service import load_indoor_poi_directory
+from app.services.indoor_service import get_indoor_catalog, load_indoor_poi_directory
 
 indoor_bp = Blueprint("indoor_api", __name__)
 

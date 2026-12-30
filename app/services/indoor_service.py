@@ -10,9 +10,15 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from pathlib import Path
 from typing import Any
 
 from app.database import repository
+
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+POI_DATA_FILES: dict[str, Path] = {
+    "N28A": STATIC_DIR / "data" / "n28a_indoor_nodes.json",
+}
 
 #: Static 2D floorplan definitions and real UTM OSM building footprints for N28 & N28A.
 INDOOR_BUILDINGS: dict[str, dict[str, Any]] = {
@@ -148,6 +154,63 @@ INDOOR_BUILDINGS: dict[str, dict[str, Any]] = {
         ],
     },
 }
+
+
+def load_indoor_poi_directory(building_id: str) -> dict[str, Any] | None:
+    """Load surveyed indoor room/facility POI directory for a supported building.
+
+    Returns ``None`` if ``building_id`` is not a recognized indoor building.
+    For recognized buildings without a surveyed POI file yet (e.g. N28), returns
+    an empty directory structure so the frontend degrades gracefully.
+    """
+    norm = normalize_building_id(building_id)
+    if norm is None:
+        return None
+
+    data_path = POI_DATA_FILES.get(norm)
+    meta = INDOOR_BUILDINGS[norm]
+    if data_path and data_path.exists():
+        payload = json.loads(data_path.read_text(encoding="utf-8"))
+        nodes = list(payload.get("nodes") or [])
+        per_floor = {
+            f"Aras {lvl}": sum(1 for n in nodes if int(n.get("level") or 0) == lvl)
+            for lvl in range(1, 6)
+        }
+        return {
+            "schema": payload.get("schema", "utm-iars-indoor-poi-v1"),
+            "building_id": norm,
+            "building_name": payload.get("building_name") or meta["title"],
+            "image_dimensions": {
+                "width": int(meta["image_width"]),
+                "height": int(meta["image_height"]),
+            },
+            "interactive_only": True,
+            "summary": {
+                "total_nodes": len(nodes),
+                "verified_nodes": sum(
+                    1 for n in nodes if n.get("verification_status") == "verified"
+                ),
+                "per_floor": per_floor,
+            },
+            "nodes": nodes,
+        }
+
+    return {
+        "schema": "utm-iars-indoor-poi-v1",
+        "building_id": norm,
+        "building_name": meta["title"],
+        "image_dimensions": {
+            "width": int(meta["image_width"]),
+            "height": int(meta["image_height"]),
+        },
+        "interactive_only": True,
+        "summary": {
+            "total_nodes": 0,
+            "verified_nodes": 0,
+            "per_floor": {f"Aras {lvl}": 0 for lvl in range(1, 6)},
+        },
+        "nodes": [],
+    }
 
 
 def normalize_building_id(building_id: str | None) -> str | None:

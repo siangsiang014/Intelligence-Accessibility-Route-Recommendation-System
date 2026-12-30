@@ -339,3 +339,11 @@ uncommitted. Tell the user to ask Codex to review the resulting working-tree dif
   - Verified zero CJK characters across all modified/new repository files.
 - Limitations: Impeccable skill/CLI is not installed on this machine; Block N28 interactive room POI directory has not been surveyed yet (gracefully returns empty `nodes: []`).
 - Next steps: User authorized commit and push to `main`; exclude local generated `utm_n28a_indoor_survey.html` from commit, verify zero PDF/CJK leakage, merge `prototype/indoor-2d` cleanly into `main`, and push `origin/main`.
+
+### Antigravity - 30 December 2026 - Remove Temporary Survey Pages from `main`
+
+- Material user decision (30 Dec 2026): Field survey editors (`/survey`, `/osm-survey`, `/indoor-survey`, `/n28a-survey`) are temporary data-collection utilities only and are NOT part of the production website on `main`.
+- Affected files:
+  - Removed from `main` (preserved in commit `ff38fbf` on `prototype/indoor-2d`): `app/api/osm_survey.py`, `app/services/osm_survey_service.py`, `app/services/n28a_survey_service.py`, `app/templates/indoor_survey.html`, `app/templates/osm_survey.html`, `app/templates/n28a_survey.html`, `app/static/css/*_survey.css`, `app/static/js/*_survey.js`, `app/static/data/utm_osm_starter.json`, `scripts/export_portable_*.py`, `tests/test_osm_survey.py`, `tests/test_n28a_survey.py`.
+  - Updated: `app/__init__.py` (production routes `/`, `/report`, `/admin/login`, `/admin` only), `app/api/__init__.py` (removed `osm_survey_bp`), `app/services/indoor_service.py` (inlined `load_indoor_poi_directory` serving `app/static/data/n28a_indoor_nodes.json`), `app/api/indoor.py`, `app/static/js/indoor.js` (removed `?survey=1` link), `tests/test_indoor.py` (verified `/api/indoor/poi/N28A` 154 rooms + HTTP 404 on removed survey routes), `docs/agent_handoff.md`.
+- Kept on `main`: Full outdoor route planner, cognitive engine, reporting/admin APIs, interactive 2D building floorplans (`N28` & `N28A`, including the corrected `n28a_aras4.png`), and the 154 verified Block N28A room nodes (`app/static/data/n28a_indoor_nodes.json`) with hover cards and cross-floor search.

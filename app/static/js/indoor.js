@@ -488,25 +488,6 @@ function ensureIndoorMap() {
     if (resultsEl) resultsEl.hidden = true;
   });
 
-  // Optional field-survey coordinate helper when opened with ?survey=1
-  if (new URLSearchParams(window.location.search).get('survey') === '1') {
-    indoorMap.on('click', evt => {
-      const floor = getActiveFloor();
-      if (!floor) return;
-      const x = Math.round(evt.latlng.lng);
-      const y = Math.round(floor.height - evt.latlng.lat);
-      if (x < 0 || y < 0 || x > floor.width || y > floor.height) return;
-      L.popup()
-        .setLatLng(evt.latlng)
-        .setContent(
-          `<strong>${activeBuildingId} · ${floor.label}</strong><br>` +
-          `<code>indoor_x=${x}, indoor_y=${y}</code><br>` +
-          `<a href="/indoor-survey">Open Indoor Survey Builder →</a>`
-        )
-        .openOn(indoorMap);
-    });
-  }
-
   new ResizeObserver(() => {
     if (isIndoorOpen && indoorMap) indoorMap.invalidateSize();
   }).observe(container);
