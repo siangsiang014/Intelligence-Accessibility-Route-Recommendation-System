@@ -1,4 +1,1 @@
-"""Run the route benchmark across profiles and weather conditions.
-
-Scaffold only; implementation pending.
-"""
+"""Superseded by scripts/run_benchmark.py. See evaluation/PROTOCOL.md."""

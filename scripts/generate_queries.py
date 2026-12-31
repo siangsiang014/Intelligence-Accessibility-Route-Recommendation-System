@@ -2,12 +2,13 @@
 
 32 standard queries: 4 profiles x 2 weather states x 4 queries, origin/destination being
 entrances of two different buildings. Pairs are drawn at random (fixed seed) WITHOUT looking at
-the route outcome, so the set is not tuned to favour the recommender. Plus edge-case queries
+the route outcome, so the set is not tuned to favour the recommender. When there are fewer pairs than
+queries, each profile/weather combination draws its own pairs without repeating one. Plus edge-case queries
 (identical endpoints; a pair unreachable under a profile's hard constraints), reported separately.
 
 Usage:
   python scripts/generate_queries.py --data data/processed --out evaluation/queries/queries.json
-  python scripts/generate_queries.py --data data/samples/synthetic --out evaluation/queries/queries_synthetic.json
+  python scripts/generate_queries.py --data data/sample/synthetic --out evaluation/queries/queries_synthetic.json
 """
 from __future__ import annotations
 
@@ -34,10 +35,13 @@ def generate(data_dir: Path, per_combo: int = 4, seed: int = 2026) -> dict:
     combos = [(p, w) for p in PROFILES for w in WEATHERS]
     need = per_combo * len(combos)
     rng = random.Random(seed)
+    if len(pairs) < per_combo:
+        raise SystemExit(f"only {len(pairs)} connected entrance pairs between different buildings; need {per_combo}")
     if len(pairs) >= need:
         chosen = rng.sample(pairs, need)
     else:
-        chosen = [rng.choice(pairs) for _ in range(need)]
+        draws = [rng.sample(pairs, per_combo) for _ in combos]
+        chosen = [draw[k] for k in range(per_combo) for draw in draws]
     queries = []
     for i, (o, d) in enumerate(chosen):
         profile, weather = combos[i % len(combos)]
@@ -46,20 +50,18 @@ def generate(data_dir: Path, per_combo: int = 4, seed: int = 2026) -> dict:
 
     n = len(queries)
     first = entrances[0]
-    queries.append({"query_id": f"Q{n + 1:02d}", "category": "edge", "profile": "regular", "weather": "dry",
+    queries.append({"query_id": f"Q{n + 1:02d}", "category": "edge", "profile": "pedestrian", "weather": "clear",
                     "origin": first, "destination": first, "time": TIMES[0], "note": "identical endpoints (zero distance)"})
     n += 1
     for profile in PROFILES:
-        if not bdef["profiles"][profile]["hard_barriers"]:
-            continue
         for o, d in pairs:
-            if not hard_constraint_reachable(graph, o, d, profile, "dry", bdef):
+            if not hard_constraint_reachable(graph, o, d, profile, TIMES[0], bdef):
                 n += 1
-                queries.append({"query_id": f"Q{n:02d}", "category": "edge", "profile": profile, "weather": "dry",
+                queries.append({"query_id": f"Q{n:02d}", "category": "edge", "profile": profile, "weather": "clear",
                                 "origin": o, "destination": d, "time": TIMES[0],
-                                "note": "reachable only through a hard-barrier edge; expect 'no route'"})
+                                "note": "reachable only by breaking a hard rule; expect 'no route'"})
                 break
-    return {"meta": {"data_dir": str(data_dir), "seed": seed, "synthetic": ds.is_synthetic,
+    return {"meta": {"data_dir": Path(data_dir).as_posix(), "seed": seed, "synthetic": ds.is_synthetic,
                      "standard_queries": need, "edge_queries": len(queries) - need,
                      "selection": "random pairs of entrances from different buildings; not filtered by route outcome"},
             "queries": queries}

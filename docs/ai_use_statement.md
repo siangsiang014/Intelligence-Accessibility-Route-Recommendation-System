@@ -32,3 +32,18 @@ Do not claim that scaffold placeholders are implemented or evaluated features.
   23 pre-existing backend tests) plus manual review of the modules,
   tests and documentation by **Muhammad Aniq bin Ahmad Iskander**.
 - **Responsible member**: Muhammad Aniq bin Ahmad Iskander.
+
+## Data pipeline and evaluation (Member 4)
+
+- **Tool**: Claude Code (Anthropic), used as a coding assistant on the `feature/data-evaluation` branch.
+- **Purpose**: preparing the data contract, survey processing and evaluation tools in `data/`, `scripts/` and
+  `evaluation/`.
+- **Material generated**: `data/schemas/`, the synthetic graph in `data/sample/synthetic/`, the Member 4 scripts
+  listed in `scripts/USAGE.md` (except `init_database.py`), `evaluation/` (protocol, barrier definition, adapters,
+  weighted baseline, synthetic queries), `docs/evaluation/SUS_QUESTIONNAIRE.md`,
+  `tests/unit/test_data_pipeline.py` and `tests/test_evaluation_engine.py`.
+- **Not generated**: no campus measurement, SUS answer or evaluation result was produced by AI. The synthetic graph
+  is invented test data and is labelled as such.
+- **Verification**: automated tests, including a cross-check of the evaluation hard rules against
+  `app/cognitive/rule_engine.py`. Manual review by Member 4: **to be completed and recorded here before submission**.
+- **Responsible member**: Member 4.

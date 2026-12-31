@@ -31,15 +31,17 @@ The application follows the proposed Flask `app/` structure.
 |   |-- raw/
 |   |-- processed/
 |   |-- sample/
+|   |-- schemas/                # CSV contract v1.0, dictionary, survey protocol, templates
 |   |-- README.md
 |   `-- LICENSE.md
-|-- scripts/                    # Import, preprocess, validate and initialize database
+|-- scripts/                    # OSM import, survey merge, validation, database, benchmark (USAGE.md)
 |-- tests/                      # pytest test modules and conftest.py
 |-- evaluation/
-|   |-- test_cases.csv
+|   |-- PROTOCOL.md
+|   |-- barrier_definition.json
+|   |-- adapters/
+|   |-- queries/
 |   |-- weighted_baseline.py
-|   |-- benchmark.py
-|   |-- metrics.py
 |   |-- results/
 |   `-- usability/
 |-- docs/                       # Architecture, requirements, API and project documentation

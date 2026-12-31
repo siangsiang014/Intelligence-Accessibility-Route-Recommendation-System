@@ -1,1 +1,1 @@
-# Placeholder only: benchmark query columns and cases are not defined yet.
+# Superseded: queries are generated into evaluation/queries/*.json by scripts/generate_queries.py.

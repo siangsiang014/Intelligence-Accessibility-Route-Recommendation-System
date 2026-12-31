@@ -19,6 +19,6 @@ Scoring (done by `scripts/score_sus.py`): odd items contribute `answer - 1`, eve
 sum x 2.5 gives 0-100. Target for this project: mean >= 68.
 
 Record answers under an anonymous id (P01, P02, ...) and an optional group (e.g. wheelchair, crutch,
-stroller, regular) in `evaluation/sus/sus_responses.csv`. Do not collect names. Keep the raw file out
+stroller, pedestrian) in `evaluation/usability/sus_responses.csv`. Do not collect names. Keep the raw file out
 of Git if it could identify anyone; publish only the aggregated `sus_summary.json`.
 Obtain consent before the session and tell participants they can stop at any time.

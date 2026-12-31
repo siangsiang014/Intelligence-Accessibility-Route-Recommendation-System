@@ -347,3 +347,30 @@ uncommitted. Tell the user to ask Codex to review the resulting working-tree dif
   - Removed from `main` (preserved in commit `ff38fbf` on `prototype/indoor-2d`): `app/api/osm_survey.py`, `app/services/osm_survey_service.py`, `app/services/n28a_survey_service.py`, `app/templates/indoor_survey.html`, `app/templates/osm_survey.html`, `app/templates/n28a_survey.html`, `app/static/css/*_survey.css`, `app/static/js/*_survey.js`, `app/static/data/utm_osm_starter.json`, `scripts/export_portable_*.py`, `tests/test_osm_survey.py`, `tests/test_n28a_survey.py`.
   - Updated: `app/__init__.py` (production routes `/`, `/report`, `/admin/login`, `/admin` only), `app/api/__init__.py` (removed `osm_survey_bp`), `app/services/indoor_service.py` (inlined `load_indoor_poi_directory` serving `app/static/data/n28a_indoor_nodes.json`), `app/api/indoor.py`, `app/static/js/indoor.js` (removed `?survey=1` link), `tests/test_indoor.py` (verified `/api/indoor/poi/N28A` 154 rooms + HTTP 404 on removed survey routes), `docs/agent_handoff.md`.
 - Kept on `main`: Full outdoor route planner, cognitive engine, reporting/admin APIs, interactive 2D building floorplans (`N28` & `N28A`, including the corrected `n28a_aras4.png`), and the 154 verified Block N28A room nodes (`app/static/data/n28a_indoor_nodes.json`) with hover cards and cross-floor search.
+
+### Claude Code - 1 January 2027 - Member 4 Data Contract v1.0 and Three-Way Benchmark
+
+- Task: finish the Member 4 tooling on `feature/data-evaluation` (user request), covering issue #6, Phase 1, the barrier-definition part of Phase 2 and the Phase 4 tooling of `docs/field_survey_plan.md`. `origin/main` was merged into the branch first.
+- Affected files:
+  - Moved: `data/samples/synthetic/` -> `data/sample/synthetic/`, `doc/evaluation/` -> `docs/evaluation/`, `evaluation/sus/` -> `evaluation/usability/`.
+  - New: `scripts/merge_survey.py`, `scripts/iars_app.py`, `evaluation/adapters/iars_adapter.py`, `tests/test_evaluation_engine.py`.
+  - Modified: `data/schemas/*` (contract v1.0.0), the Member 4 scripts, `evaluation/weighted_baseline.py`, `evaluation/barrier_definition.json`, `evaluation/PROTOCOL.md`, synthetic data and queries, `tests/unit/test_data_pipeline.py`, `README.md` (tree only), `data/README.md`, `docs/data_dictionary.md`, `docs/ai_use_statement.md`, `docs/contribution_log.md`, `.gitignore`, and one path in the `scripts/init_database.py` docstring.
+  - Scaffold placeholders kept as pointers to their replacements: `scripts/import_osm.py`, `scripts/preprocess_data.py`, `evaluation/benchmark.py`, `evaluation/metrics.py`, `evaluation/test_cases.csv`, `data/raw/field_survey.csv`.
+- Decisions:
+  - Barrier thresholds are Table 3.3 `slope_b` / `width_w` and hard limits are Table 3.2, both read from `mobility_profiles.py`; a test fails if they drift apart. Counting uncut kerbs for crutch, rough surfaces and obstacles is an evaluation choice that still needs Member 1's agreement.
+  - The weighted baseline uses the same hard rules, inputs, defaults and A* as the engine with equal linear weights, fixed before any real run.
+  - Indoor input to `merge_survey.py` is optional because the team chose an interactive floorplan without indoor routing.
+  - `prepare_graph.py` now writes `nodes.geojson` and `edges.geojson` (scaffold names) instead of `campus_graph.geojson`.
+- Checks and results: 
+  - Full `pytest` suite at 00:48 local time: 141 passed, 1 failed. The failure is the clock-dependent test listed below; it also failed before these changes and passes with the clock set to 12:00.
+  - `tests/unit/test_data_pipeline.py`: 36 passed with the standard library only. `tests/test_evaluation_engine.py`: 7 passed, including a hard-rule grid compared with `rule_engine.check_edge`.
+  - Synthetic graph through merge -> validate -> prepare -> `init_database.py` (temporary database) -> `POST /api/route`: works.
+  - `run_benchmark.py` with the real engine and the weighted baseline on synthetic data: runs end to end, 0 hard-rule violations. Labelled NOT EVIDENCE.
+  - `osm_to_candidates.py` on the raw OSM export from `feature/osm-candidates`: 115 nodes, 104 edges; it still needs human completion (building entrances, all accessibility attributes).
+  - `python -m compileall` (the current CI check): passed.
+- Findings for other members (not changed here):
+  - Member 1, `app/cognitive/rule_engine.py` `check_edge`: the unknown-stairs and unknown-slope returns come before the disputed-data check, so a wheelchair route may use a `disputed` edge when its stairs or slope is unknown. The disputed check should run first.
+  - Member 1, `app/cognitive/route_engine.py` `_RULE_BY_REASON`: `slope_too_steep` -> `R8` is still missing (already listed in Phase 2).
+  - Member 2, `tests/test_api.py` `test_difficult_threshold_forwarded_and_error_content_negotiation`: sends no `query_time`, so it fails when the suite runs outside the test lift's opening hours. Pass a fixed `query_time`.
+- Limitations: no surveyed outdoor graph and no SUS responses exist yet, so there are no reportable evaluation results. Synthetic benchmark numbers are not evidence.
+- Next steps: field survey (issue #3) into `data/raw/survey/outdoor/`, then the commands in `scripts/USAGE.md`; agree `barrier_definition.json` and the reading of criterion 4 before the final run; SUS sessions. All changes left unstaged and uncommitted for the user.

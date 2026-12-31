@@ -221,3 +221,7 @@ __marimo__/
 # Keep local runtime storage out of Git, retaining its directory placeholder.
 /instance/*
 !/instance/.gitkeep
+
+# Benchmark dry runs and raw usability responses stay local.
+/evaluation/results/dev_runs/
+/evaluation/usability/sus_responses.csv

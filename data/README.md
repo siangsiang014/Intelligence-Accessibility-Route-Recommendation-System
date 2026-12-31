@@ -1,15 +1,13 @@
 # Campus data
 
-- `raw/`: original OSM exports and survey records.
-- `processed/`: validated nodes, walkways and building facility frames.
-- `sample/`: synthetic development graphs.
+- `schemas/`: Unified CSV Contract v1.0 (`fields.json`), data dictionary, survey protocol and empty templates.
+- `raw/`: original OSM exports and survey records. Put survey tables in `raw/survey/outdoor/` and, only if indoor
+  corridors are surveyed, `raw/survey/indoor/`.
+- `processed/`: output of `scripts/prepare_graph.py`. The files there are still **empty placeholders**: no surveyed
+  outdoor graph has been imported yet.
+- `sample/sample_graph.json`: illustrative graph used by the app until survey data is loaded.
+- `sample/synthetic/`: invented CSV graph for tests and benchmark dry runs. Never evidence.
 
-Current GeoJSON collections and JSON arrays are empty placeholders. CSV files
-contain a placeholder comment, not records; replace them with agreed headers
-before importing. No survey observations or actual campus geometry are present.
-The sample graph is also empty and does not establish a final data schema.
-
-Preserve source, observation date and verification status. Keep unknown values
-distinct from verified absence of a barrier. Document fields and units in
-[the data dictionary](../docs/data_dictionary.md). Do not commit personal report
-information or identifiable usability responses.
+Preserve source, observation date and verification status. Keep unknown values (blank) distinct from verified
+absence of a barrier. Fields and units: [schemas/DATA_DICTIONARY.md](schemas/DATA_DICTIONARY.md). Commands:
+[scripts/USAGE.md](../scripts/USAGE.md). Do not commit personal report information or identifiable usability responses.

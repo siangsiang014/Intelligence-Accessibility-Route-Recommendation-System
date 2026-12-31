@@ -1,0 +1,18 @@
+edge_id,from_node,to_node,edge_type,distance_m,stairs,stair_count,ramp,slope_deg,width_m,surface,kerb,covered,slippery_when_wet,obstacles,shared_with_vehicles,open_hours,in_service,is_blocked,waypoints_json,source,osm_ref,observed_date,verification_status,surveyor,notes
+OUT_E01,OUT_J01,OUT_J02,walkway,92,no,,no,0.5,2.5,smooth_paved,none,yes,no,none,no,,yes,no,,synthetic,,2026-11-20,verified,SYN,SYNTHETIC; covered main spine
+OUT_E02,OUT_J02,OUT_J03,walkway,92,no,,no,3.0,2.0,smooth_paved,none,no,yes,none,no,,yes,no,,synthetic,,2026-11-20,verified,SYN,SYNTHETIC
+OUT_E03,OUT_J01,OUT_J05,walkway,83,no,,no,2.0,2.0,tiles,none,partial,no,none,no,,yes,no,,synthetic,,2026-11-20,verified,SYN,SYNTHETIC
+OUT_E04,OUT_J05,OUT_J04,walkway,93,no,,no,6.5,2.0,smooth_paved,none,no,no,none,no,,yes,no,,synthetic,,2026-11-20,verified,SYN,"SYNTHETIC; steep, no stairs"
+OUT_E05,OUT_J02,OUT_J04,stairs,84,yes,14,no,12.0,1.8,smooth_paved,none,no,yes,none,no,,yes,no,,synthetic,,2026-11-20,verified,SYN,SYNTHETIC; short stairs shortcut
+OUT_E06,OUT_J05,N28A_ENT,ramp,38,no,,yes,4.5,1.5,smooth_paved,none,partial,no,none,no,,yes,no,,synthetic,,2026-11-20,verified,SYN,SYNTHETIC; ramp to entrance
+OUT_E07,OUT_J04,OSMAN_ENT,walkway,31,no,,no,1.0,3.0,tiles,none,yes,no,none,no,,yes,no,,synthetic,,2026-11-20,verified,SYN,SYNTHETIC
+OUT_E08,OUT_J01,N28_ENT,walkway,42,no,,no,1.0,0.8,rough_paved,none,no,no,parked motorcycles,no,,yes,no,,synthetic,,2026-11-20,verified,SYN,SYNTHETIC; narrow
+OUT_E09,OUT_J02,UTM_DIGITAL_ENT,walkway,52,no,,no,2.0,2.0,smooth_paved,none,yes,no,none,no,,yes,no,,synthetic,,2026-11-20,verified,SYN,SYNTHETIC
+OUT_E10,OUT_J03,N24_ENT,stairs,37,yes,3,no,10.0,2.0,smooth_paved,none,no,no,none,no,,yes,no,,synthetic,,2026-11-20,verified,SYN,SYNTHETIC; 3 steps
+OUT_E11,OUT_J03,N24_ENT,ramp,53,no,,yes,4.0,1.4,smooth_paved,cut,no,no,none,no,,yes,no,,synthetic,,2026-11-20,verified,SYN,"SYNTHETIC; parallel ramp, longer"
+OUT_E12,OUT_J03,N24_ENT_2,walkway,50,,,,,,gravel,,,,,,,yes,no,,synthetic,,2026-11-20,unverified,SYN,SYNTHETIC; survey incomplete on purpose
+OUT_E13,N28_ENT,UTM_DIGITAL_ENT,walkway,95,no,,no,2.5,1.6,rough_paved,none,no,no,none,no,,yes,no,,synthetic,,2026-03-10,verified,SYN,SYNTHETIC; stale on purpose
+OUT_E14,OUT_J04,ANNEX_ENT,stairs,76,yes,8,no,14.0,1.6,smooth_paved,none,partial,no,none,no,,yes,no,,synthetic,,2026-11-20,disputed,SYN,SYNTHETIC; only access to annex is stairs
+OUT_E15,OUT_J03,OUT_J04,road,127,no,,no,2.0,2.2,smooth_paved,uncut,no,no,none,yes,,yes,no,,synthetic,,2026-11-20,verified,SYN,SYNTHETIC; road crossing
+OUT_E16,OUT_J02,OUT_J04,lift,96,no,,no,0.0,1.1,tiles,none,yes,no,none,no,07:30-18:00,yes,no,,synthetic,,2026-11-20,verified,SYN,SYNTHETIC; lift beside the stairs
+OUT_E17,OUT_J04,N28A_ENT,walkway,124,no,,no,1.0,2.0,smooth_paved,none,yes,no,construction fence,no,,yes,yes,,synthetic,,2026-11-20,verified,SYN,SYNTHETIC; closed for works

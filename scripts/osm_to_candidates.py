@@ -21,9 +21,11 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from iars_data import haversine_m, load_fields, write_csv
+from iars_data import haversine_m, load_fields, write_table
 
 WALK = {"footway", "path", "pedestrian", "steps", "service", "living_street", "track", "corridor", "cycleway"}
+ROAD = {"service", "living_street", "track"}
+KERB = {"flush": "none", "no": "none", "lowered": "cut", "raised": "uncut"}
 SURFACE = {"asphalt": "smooth_paved", "concrete": "smooth_paved", "paved": "smooth_paved", "paving_stones": "tiles",
            "sett": "rough_paved", "cobblestone": "rough_paved", "unpaved": "gravel", "gravel": "gravel",
            "fine_gravel": "gravel", "compacted": "gravel", "grass": "grass", "dirt": "dirt", "ground": "dirt", "earth": "dirt"}
@@ -60,8 +62,8 @@ def convert(data: dict, today: str):
         if not n:
             continue
         ent = "entrance" in n.get("tags", {})
-        node_rows.append({"node_id": f"OSM{nid}", "name": n.get("tags", {}).get("name"), "node_type": "entrance" if ent else "junction",
-                          "building_id": None, "lat": n["lat"], "lon": n["lon"], "source": "osm", "osm_ref": f"node/{nid}",
+        node_rows.append({"node_id": f"OSM{nid}", "name": n.get("tags", {}).get("name") or f"OSM{nid}", "node_type": "entrance" if ent else "junction",
+                          "building_id": None, "level": 0, "lat": n["lat"], "lon": n["lon"], "source": "osm", "osm_ref": f"node/{nid}",
                           "observed_date": today, "verification_status": "unverified",
                           "notes": "entrance: set building_id" if ent else None})
     edge_rows, seq = [], 0
@@ -78,10 +80,13 @@ def convert(data: dict, today: str):
             covered = "yes" if tags.get("covered") == "yes" or tags.get("tunnel") == "building_passage" or tags.get("indoor") == "yes" else None
             edge_rows.append({
                 "edge_id": f"OSM_E{seq:03d}", "from_node": f"OSM{refs[a]}", "to_node": f"OSM{refs[b]}",
+                "edge_type": "stairs" if steps else "road" if tags["highway"] in ROAD else "walkway",
                 "distance_m": round(dist, 1), "stairs": "yes" if steps else None, "stair_count": tags.get("step_count"),
                 "ramp": "yes" if tags.get("ramp") == "yes" else None, "slope_deg": parse_incline(tags.get("incline")),
                 "width_m": parse_width(tags.get("width")), "surface": SURFACE.get(tags.get("surface", "")),
-                "covered": covered, "obstacles": None, "source": "osm", "osm_ref": f"way/{w['id']}",
+                "covered": covered, "kerb": KERB.get(tags.get("kerb", "")), "obstacles": None,
+                "shared_with_vehicles": "yes" if tags["highway"] in ROAD else None,
+                "waypoints_json": [[p["lat"], p["lon"]] for p in seg[1:-1]] or None, "source": "osm", "osm_ref": f"way/{w['id']}",
                 "observed_date": today, "verification_status": "unverified", "surveyor": None,
                 "notes": f"OSM highway={tags['highway']}" + (f"; wheelchair={tags['wheelchair']}" if "wheelchair" in tags else "")})
     bld_rows = []
@@ -104,7 +109,7 @@ def main() -> None:
     fields = load_fields()
     nodes, edges, buildings = convert(data, today)
     for name, rows in (("nodes", nodes), ("edges", edges), ("buildings", buildings)):
-        write_csv(args.out / f"{name}.csv", rows, list(fields[name]))
+        write_table(args.out / f"{name}.csv", rows, list(fields[name]))
     (args.out / "ATTRIBUTION.md").write_text(
         "Contains data (c) OpenStreetMap contributors, licensed under the Open Database License (ODbL) 1.0.\n"
         "https://www.openstreetmap.org/copyright\n", encoding="utf-8")

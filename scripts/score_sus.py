@@ -7,7 +7,7 @@ Scoring (Brooke, 1996): odd items contribute (answer - 1), even items contribute
 the sum of the 10 contributions is multiplied by 2.5, giving 0-100.
 
 Usage:
-  python scripts/score_sus.py evaluation/sus/sus_responses.csv --out evaluation/results/sus_summary.json
+  python scripts/score_sus.py evaluation/usability/sus_responses.csv --out evaluation/results/sus_summary.json
 """
 from __future__ import annotations
 

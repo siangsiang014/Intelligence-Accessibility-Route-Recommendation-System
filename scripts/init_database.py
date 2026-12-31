@@ -12,7 +12,7 @@ Implements Design Section 3.3 admissibility validation:
 
 Usage examples:
     python scripts/init_database.py --json data/sample/sample_graph.json
-    python scripts/init_database.py --csv-dir data/samples/synthetic
+    python scripts/init_database.py --csv-dir data/sample/synthetic
 """
 
 from __future__ import annotations

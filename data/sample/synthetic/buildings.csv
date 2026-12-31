@@ -1,0 +1,7 @@
+building_id,name,description,entrance_node_ids,step_free_entrance_ids,lift_available,lift_open,lift_close,lift_days,ramp_locations,accessible_toilet,facilities,source,observed_date,verification_status,notes
+N28A,N28A (SYNTHETIC),SYNTHETIC building frame,N28A_ENT,N28A_ENT,yes,07:30,18:00,Mon-Fri,N28A_ENT main entrance,yes,,synthetic,2026-11-20,verified,SYNTHETIC
+N28,N28 (SYNTHETIC),SYNTHETIC building frame,N28_ENT,,no,,,,none,yes,,synthetic,2026-11-20,verified,SYNTHETIC
+N24,N24 (SYNTHETIC),SYNTHETIC building frame,N24_ENT;N24_ENT_2,N24_ENT,yes,08:00,22:00,daily,OUT_E11 beside N24_ENT,no,,synthetic,2026-11-20,verified,SYNTHETIC
+OSMAN,Nasi Kandar Osman (SYNTHETIC),SYNTHETIC building frame,OSMAN_ENT,OSMAN_ENT,no,,,,none,,,synthetic,2026-11-20,verified,SYNTHETIC
+UTM_DIGITAL,UTM Digital (SYNTHETIC),SYNTHETIC building frame,UTM_DIGITAL_ENT,UTM_DIGITAL_ENT,yes,08:00,17:00,Mon-Fri,none,yes,,synthetic,2026-11-20,verified,SYNTHETIC
+ANNEX,Annex (SYNTHETIC),SYNTHETIC building frame,ANNEX_ENT,,unknown,,,,,,,synthetic,2026-11-20,unverified,SYNTHETIC

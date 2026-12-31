@@ -4,8 +4,8 @@ Checks types, enums, ranges, references, A* admissibility (distance >= straight 
 connectivity, staleness, verification status and attribute completeness.
 
 Usage:
-  python scripts/validate_data.py data/samples/synthetic
-  python scripts/validate_data.py data/raw/survey --report evaluation/results/data_quality.json
+  python scripts/validate_data.py data/sample/synthetic
+  python scripts/validate_data.py data/raw/survey/merged --report data/processed/validation_report.json
 
 Exit code: 0 = no errors, 1 = errors found (warnings never fail the run).
 """
@@ -40,6 +40,7 @@ def main() -> int:
     print("\n--- summary ---")
     print(f"nodes={len(ds.nodes)} edges={len(ds.edges)} buildings={len(ds.buildings)} synthetic={ds.is_synthetic}")
     print(f"edges with all of stairs/ramp/slope/width/cover: {c['edges_complete']}/{c['edges_total']} ({c['edges_complete_pct']}%)")
+    print(f"completeness target (>= {c['target_pct']}%): {'MET' if c['target_met'] else 'NOT MET'}")
     print(f"success criterion 1 (every walkway complete): {'MET' if c['success_criterion_1_met'] else 'NOT MET'}")
     print(f"errors={report['issue_counts']['error']} warnings={report['issue_counts']['warning']}")
 

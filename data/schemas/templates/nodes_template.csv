@@ -1,1 +1,1 @@
-node_id,name,node_type,building_id,lat,lon,source,osm_ref,observed_date,verification_status,notes
+node_id,name,node_type,building_id,level,lat,lon,indoor_x,indoor_y,source,osm_ref,observed_date,verification_status,notes

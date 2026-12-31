@@ -2,7 +2,7 @@
 
 Saves the raw response plus a small .meta.json (bbox, time, endpoint, ODbL attribution) in
 data/raw/osm/. Needs internet. The bounding box is deliberately required: choose it around the
-study zone (N28A, N28, N24, Osman Restaurant, UTM Digital) in a map viewer.
+study zone (N28A, N28, N24, Nasi Kandar Osman, UTM Digital) in a map viewer.
 
 Usage:
   python scripts/fetch_osm.py --bbox SOUTH,WEST,NORTH,EAST

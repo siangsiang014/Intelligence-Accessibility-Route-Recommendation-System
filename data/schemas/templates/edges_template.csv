@@ -1,1 +1,1 @@
-edge_id,from_node,to_node,distance_m,stairs,stair_count,ramp,slope_deg,width_m,surface,covered,obstacles,source,osm_ref,observed_date,verification_status,surveyor,notes
+edge_id,from_node,to_node,edge_type,distance_m,stairs,stair_count,ramp,slope_deg,width_m,surface,kerb,covered,slippery_when_wet,obstacles,shared_with_vehicles,open_hours,in_service,is_blocked,waypoints_json,source,osm_ref,observed_date,verification_status,surveyor,notes
