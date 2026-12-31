@@ -1,1 +1,287 @@
-/* responsive: stylesheet placeholder. */
+@media(min-width:1500px){
+  .planner-layout{
+    grid-template-columns:410px minmax(0,1fr)
+  }
+  .planner-body{
+    padding:36px 32px
+  }
+}
+@media(max-width:1000px){
+  .site-header{
+    gap:36px;
+    padding:0 22px
+  }
+  .header-campus{
+    font-size:0;
+    gap:0
+  }
+  .prototype-tag{
+    font-size:11px
+  }
+  .planner-layout{
+    grid-template-columns:355px minmax(0,1fr)
+  }
+  .planner-body{
+    padding:26px 23px
+  }
+  .map-demo-tag{
+    top:98px;
+    left:20px;
+    right:auto
+  }
+  .map-title{
+    left:20px;
+    top:20px
+  }
+  .map-caption{
+    display:none
+  }
+  .map-legend{
+    left:20px;
+    bottom:28px;
+    min-width:200px
+  }
+  .map-controls{
+    right:15px
+  }
+}
+@media(max-width:700px){
+  .site-header{
+    height:62px;
+    padding:0 16px;
+    gap:20px
+  }
+  .brand{
+    font-size:18px;
+    gap:8px
+  }
+  .brand-mark{
+    width:31px;
+    height:31px
+  }
+  .site-header nav{
+    gap:16px;
+    margin-left:auto
+  }
+  .site-header nav a{
+    font-size:12px
+  }
+  .header-campus{
+    display:none
+  }
+  .planner-layout{
+    height:calc(100dvh - 62px);
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    position:relative
+  }
+  .map-region{
+    order:0;
+    flex:1;
+    min-height:280px
+  }
+  .planner{
+    order:1;
+    max-height:57%;
+    overflow:auto;
+    /* Keep scrolled-to content clear of the sticky sheet toggle (top) and
+       the sticky primary action (bottom) instead of sliding underneath. */
+    scroll-padding-top:58px;
+    scroll-padding-bottom:78px;
+    border-right:0;
+    border-top:1px solid var(--line);
+    border-radius:18px 18px 0 0;
+    position:relative;
+    box-shadow:0 -5px 22px #27302a0c;
+    margin-top:-14px;
+    flex-shrink:0
+  }
+  /* F1: when a result is revealed the sheet grows so heading, limitation
+     and actions are visible together, while the map keeps its 280px floor. */
+  .planner.has-result{
+    max-height:min(74%,calc(100dvh - 342px))
+  }
+  /* F2: keeping the primary action pinned to the sheet's own bottom edge
+     (inside the planner, never over the map) keeps it reachable while
+     editing on short phones without page-level sticky UI. */
+  #find-route{
+    position:sticky;
+    bottom:0;
+    z-index:6;
+    box-shadow:0 -4px 14px #27302a14
+  }
+  .planner.has-result #find-route{
+    position:static;
+    box-shadow:none
+  }
+  .sheet-toggle{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    position:sticky;
+    top:0;
+    background:white;
+    border:0;
+    border-bottom:1px solid #f0f0f2;
+    z-index:5;
+    width:100%;
+    min-height:51px;
+    padding:19px 22px 10px;
+    font-size:13px;
+    font-weight:650;
+    color:var(--ink)
+  }
+  .sheet-handle{
+    width:32px;
+    height:4px;
+    border-radius:4px;
+    background:#d0d3d7;
+    position:absolute;
+    top:7px;
+    left:calc(50% - 16px)
+  }
+  .sheet-toggle .icon{
+    width:17px;
+    height:17px
+  }
+  .planner.is-collapsed .planner-body{
+    display:none
+  }
+  .planner.is-collapsed .sheet-toggle .icon{
+    transform:rotate(180deg)
+  }
+  .planner-body{
+    padding:14px 22px 20px
+  }
+  .planner-heading{
+    margin-bottom:10px
+  }
+  .planner-heading h1{
+    font-size:21px;
+    line-height:1.25
+  }
+  /* The <br> is hidden on mobile, but the heading text keeps the space
+     before it (index.html), so it still reads "Your campus. Your way." */
+  .planner-heading h1 br{
+    display:none
+  }
+  .planner-heading p{
+    font-size:13px;
+    margin-top:4px
+  }
+  .endpoint{
+    min-height:60px
+  }
+  .swap-button{
+    top:40px
+  }
+  .profiles{
+    grid-template-columns:1fr 1fr
+  }
+  .profile{
+    font-size:13px;
+    min-height:44px;
+    padding-top:9px;
+    padding-bottom:9px
+  }
+  .profile-fieldset{
+    margin-bottom:14px
+  }
+  .profile-guidance{
+    margin-top:10px
+  }
+  .weather-control{
+    padding-bottom:12px
+  }
+  .map-title{
+    top:16px;
+    left:15px;
+    padding:10px 13px;
+    gap:9px
+  }
+  .map-title strong{
+    font-size:13px
+  }
+  .map-title span:not(.campus-dot){
+    font-size:12px
+  }
+  .map-demo-tag{
+    left:auto;
+    right:14px;
+    top:80px;
+    font-size:11px;
+    padding:6px 8px
+  }
+  .map-controls{
+    bottom:35px;
+    right:13px;
+    padding:2px
+  }
+  .map-controls .icon-button{
+    width:40px;
+    height:40px
+  }
+  .map-legend{
+    bottom:35px;
+    left:15px;
+    padding:10px 12px;
+    min-width:205px
+  }
+  .map-legend>div{
+    font-size:12.5px;
+    margin-top:7px
+  }
+  .map-legend summary{
+    font-size:13px
+  }
+  .map-status{
+    top:118px;
+    left:15px;
+    right:15px;
+    font-size:13px;
+    padding:10px
+  }
+  .leaflet-control-attribution{
+    font-size:10px!important;
+    margin-bottom:15px!important
+  }
+  /* Flipped (right-edge) labels wrap on narrow maps instead of running
+     across the floating controls; unflipped labels stay on one line. */
+  .place-marker-content.is-flipped span{
+    white-space:normal;
+    max-width:100px;
+    line-height:1.25;
+    text-align:right
+  }
+  .planner-empty{
+    padding:16px 0
+  }
+  .location-button{
+    margin-bottom:6px
+  }
+  .report-page{
+    padding-top:22px
+  }
+}
+@media(max-width:370px){
+  .site-header nav{
+    gap:10px
+  }
+  .brand{
+    font-size:16px
+  }
+  .site-header{
+    gap:12px;
+    padding:0 12px
+  }
+  .planner-body{
+    padding-left:16px;
+    padding-right:16px
+  }
+}
+@media(min-width:701px){
+  .planner-body[hidden]{
+    display:block!important
+  }
+}

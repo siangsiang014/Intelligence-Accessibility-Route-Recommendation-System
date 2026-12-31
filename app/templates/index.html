@@ -1,1 +1,97 @@
-<!-- index: Jinja template placeholder. Frontend implementation pending. -->
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous">{% endblock %}
+{% block content %}
+<main class="planner-layout" id="main-content">
+  <aside class="planner" aria-labelledby="planner-title">
+    <button class="sheet-toggle" id="sheet-toggle" aria-expanded="true" aria-controls="planner-body"><span class="sheet-handle"></span><span id="sheet-label">Route planner</span>{{ icon('chevron') }}</button>
+    <div class="planner-body" id="planner-body">
+      <div class="planner-heading"><h1 id="planner-title">Your campus. <br>Your way.</h1><p>Find a route that works for you.</p></div>
+      <form id="route-form">
+        <div class="endpoint-fields">
+          <div class="endpoint"><span class="endpoint-dot start-dot"></span><div><label for="start">Starting point</label><select id="start" name="start"></select></div></div>
+          <button class="icon-button swap-button" type="button" id="swap" aria-label="Swap starting point and destination">{{ icon('swap') }}</button>
+          <div class="endpoint"><span class="endpoint-dot end-dot"></span><div><label for="destination">Destination</label><select id="destination" name="destination" aria-describedby="route-error"></select></div></div>
+        </div>
+        <button class="text-button location-button" id="use-location" type="button">{{ icon('locate') }}<span>Show my location</span></button>
+        <p id="location-status" class="field-note" role="status" hidden></p>
+        <fieldset class="profile-fieldset" aria-describedby="profile-guidance"><legend>How are you getting around?</legend>
+          {# Profile icons live in app/static/img/profile-icons/ (walking.png, crutch-elderly.png, wheelchair.png, stroller.png) -- overwrite a file to swap its icon (keep the extension, or change it in that img src). Sizes are controlled by .profile-icon in style.css, not the img width/height attributes. #}
+          <div class="profiles">
+            <label class="profile"><input type="radio" name="profile" value="pedestrian"><img class="profile-icon" src="{{ url_for('static', filename='img/profile-icons/walking.png') }}" alt="" width="24" height="24"><span>Walking</span></label>
+            <label class="profile"><input type="radio" name="profile" value="crutch"><img class="profile-icon" src="{{ url_for('static', filename='img/profile-icons/crutch-elderly.png') }}" alt="" width="24" height="24"><span>Crutch / elderly</span></label>
+            <label class="profile"><input type="radio" name="profile" value="wheelchair" checked><img class="profile-icon" src="{{ url_for('static', filename='img/profile-icons/wheelchair.png') }}" alt="" width="24" height="24"><span>Wheelchair</span></label>
+            <label class="profile"><input type="radio" name="profile" value="stroller"><img class="profile-icon profile-icon-stroller" src="{{ url_for('static', filename='img/profile-icons/stroller.png') }}" alt="" width="24" height="24"><span>Stroller</span></label>
+          </div>
+          <p class="profile-guidance" id="profile-guidance">Choose a profile to apply its accessibility constraints.</p>
+        </fieldset>
+        <div class="weather-control"><div>{{ icon('rain') }}<label for="rain">It's raining<span>Consider covered walkways</span></label></div><input class="switch" id="rain" name="rain" type="checkbox" role="switch"></div>
+        <p class="form-error" id="route-error" role="alert" hidden></p>
+        <button class="primary-button" type="submit" id="find-route" disabled><span>Find a route</span>{{ icon('arrow') }}</button>
+      </form>
+      <section class="route-result" id="route-result" aria-labelledby="result-title" aria-live="polite" hidden></section>
+      <section class="planner-empty" id="planner-empty"><span class="empty-route-icon">{{ icon('route') }}</span><div><h2>A little further. A better fit.</h2><p>Your route can consider steps, slopes and shelter, alongside distance.</p></div></section>
+      <div class="demo-note">{{ icon('info') }}<p><strong>Prototype data.</strong> Routes use the campus database. Check conditions before travelling.</p></div>
+      <a class="report-link" href="{{ url_for('report') }}">{{ icon('flag') }}Spotted a barrier? Report it{{ icon('arrow') }}</a>
+    </div>
+  </aside>
+  <section class="map-region" id="map-region" aria-label="Interactive campus map">
+    <div class="outdoor-stage" id="outdoor-stage">
+      <div id="map" role="region" aria-label="Campus map with illustrative location markers" tabindex="0"></div>
+      <div class="map-title"><span class="campus-dot"></span><div><strong>Faculty of Computing</strong><span>UTM · Johor Bahru</span></div></div>
+      <span class="map-demo-tag">Prototype map</span>
+      <div class="map-controls">
+        <button id="zoom-in" class="icon-button" type="button" aria-label="Zoom in" title="Zoom in">{{ icon('plus') }}</button>
+        <button id="zoom-out" class="icon-button" type="button" aria-label="Zoom out" title="Zoom out">{{ icon('minus') }}</button>
+        <span></span>
+        <button id="reset-map" class="icon-button" type="button" aria-label="Fit campus locations" title="Fit campus locations">{{ icon('layers') }}</button>
+        <span></span>
+        <button id="basemap-toggle" class="icon-button basemap-icon-btn" type="button" aria-pressed="false" aria-label="Toggle satellite imagery" title="Satellite view">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        </button>
+      </div>
+      <div id="map-status" class="map-status" role="status" hidden></div>
+      <details class="map-legend" open><summary>Map key {{ icon('chevron') }}</summary><div><span class="legend-line"></span>Selected route</div><div><span class="legend-place"></span>Campus location</div></details>
+      <div class="map-caption">A more accessible way across campus.</div>
+    </div>
+
+    {# Unified non-blocking top-right switcher persisted across Outdoor & Indoor #}
+    <div class="indoor-launcher" id="indoor-launcher" role="group" aria-label="Switch between outdoor campus map and 2D indoor floorplans" hidden>
+      <button type="button" class="indoor-pill-btn is-open" id="indoor-back" aria-pressed="true" title="View outdoor campus map">Campus</button>
+      <span class="indoor-launcher-divider" aria-hidden="true"></span>
+      <div id="indoor-launcher-buttons"></div>
+    </div>
+
+    <div class="indoor-view" id="indoor-view" role="region" aria-label="2D indoor floorplan viewer" hidden>
+      <div id="indoor-map" class="indoor-canvas" tabindex="0"></div>
+      <div id="indoor-hover-card" class="indoor-hover-card" role="tooltip" hidden></div>
+      <div class="indoor-floating-badge">
+        <span class="campus-dot"></span>
+        <div>
+          <strong id="indoor-title">Block N28 · Aras 1</strong>
+          <span id="indoor-subtitle">2D indoor floorplan</span>
+        </div>
+      </div>
+      <div class="indoor-search-wrap" id="indoor-search-wrap" hidden>
+        <div class="indoor-search-box">
+          <input id="indoor-search-input" type="search" placeholder="Find room, lab, lecturer, OKU toilet…" aria-label="Search indoor rooms across all floors" autocomplete="off">
+          <button id="indoor-search-clear" type="button" class="indoor-search-clear" aria-label="Clear room search" hidden>&times;</button>
+        </div>
+        <div class="indoor-filter-strip" id="indoor-filter-strip" role="group" aria-label="Filter indoor room categories"></div>
+        <ul class="indoor-search-results" id="indoor-search-results" role="listbox" aria-label="Matching rooms" hidden></ul>
+      </div>
+      <nav class="indoor-floors" aria-label="Floor switcher">
+        <div id="indoor-floors-list"></div>
+      </nav>
+      <button id="indoor-fit" type="button" class="indoor-fit-btn" aria-label="Reset floorplan view" title="Reset floorplan view">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <details class="map-legend indoor-poi-legend" id="indoor-poi-legend" hidden>
+        <summary>Room key {{ icon('chevron') }}</summary>
+        <div class="indoor-poi-legend-grid" id="indoor-poi-legend-grid"></div>
+      </details>
+      <div class="indoor-guidance" id="indoor-guidance" role="status" aria-live="polite" hidden></div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script><script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}
