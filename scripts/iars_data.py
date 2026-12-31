@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import heapq
+import io
 import json
 import math
 import re
@@ -35,12 +36,15 @@ def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 # ----------------------------------------------------------------------- CSV IO
 def read_csv(path: Path) -> list[dict]:
-    with open(path, encoding="utf-8-sig", newline="") as fh:
-        rows = []
-        for raw in csv.DictReader(fh):
-            row = {(k or "").strip(): (v.strip() if v is not None else "") for k, v in raw.items()}
-            rows.append({k: (v if v != "" else None) for k, v in row.items()})
-        return rows
+    text = Path(path).read_bytes().decode("utf-8-sig")
+    rows = []
+    for raw in csv.DictReader(io.StringIO(text, newline="")):
+        overflow = raw.pop(None, None) or []
+        row = {(k or "").strip(): (v or "").strip() for k, v in raw.items()}
+        if any(cell.strip() for cell in overflow):
+            row[""] = ",".join(overflow)
+        rows.append({k: (v if v != "" else None) for k, v in row.items()})
+    return rows
 
 
 def write_csv(path: Path, rows: list[dict], columns: list[str]) -> None:
@@ -135,7 +139,10 @@ def _parse_value(spec: dict, enums: dict, raw, where: str, col: str, issues: lis
     kind = spec["type"]
     try:
         if kind == "float":
-            return float(raw)
+            number = float(raw)
+            if not math.isfinite(number):
+                raise ValueError
+            return number
         if kind == "int":
             number = float(raw)
             if number != int(number):
@@ -178,8 +185,19 @@ def load_dataset(directory: Path, fields: Optional[dict] = None) -> Dataset:
             issues.append(Issue("error", "MISSING_FILE", str(file), f"{table}.csv not found"))
             tables[table] = []
             continue
-        rows = read_csv(file)
+        tables[table] = []
+        try:
+            rows = read_csv(file)
+        except UnicodeDecodeError:
+            issues.append(Issue("error", "ENCODING", f"{table}.csv", "not UTF-8; in Excel use Save As > CSV UTF-8"))
+            continue
         spec = fields[table]
+        if rows and len(rows[0]) == 1 and ";" in next(iter(rows[0])):
+            issues.append(Issue("error", "DELIMITER", f"{table}.csv", "columns are separated by ';'; save with commas"))
+            continue
+        if not any(any(row.values()) for row in rows):
+            issues.append(Issue("error", "EMPTY_TABLE", f"{table}.csv", "no records"))
+            continue
         if rows:
             for col in spec:
                 if col not in rows[0]:
@@ -189,6 +207,10 @@ def load_dataset(directory: Path, fields: Optional[dict] = None) -> Dataset:
         for i, raw in enumerate(rows, start=2):  # line 1 is the header
             id_col = list(spec)[0]
             where = f"{table}.csv:{i} ({raw.get(id_col) or '?'})"
+            if not any(raw.values()):
+                continue
+            if raw.get(""):
+                issues.append(Issue("error", "EXTRA_CELLS", where, "more cells than columns; quote text that contains a comma"))
             typed.append({col: _parse_value(s, fields["enums"], raw.get(col), where, col, issues) for col, s in spec.items()})
         tables[table] = typed
     return Dataset(directory, tables["nodes"], tables["edges"], tables["buildings"], issues, extra)
@@ -289,6 +311,8 @@ def validate(ds: Dataset, fields: Optional[dict] = None, as_of: Optional[date] =
             add("error", "WIDTH_RANGE", where, f"width_m {e['width_m']} outside [{lo_w},{hi_w}]")
         if e["stairs"] == "yes" and e["stair_count"] is None:
             add("warning", "NO_STAIR_COUNT", where, "stairs=yes but stair_count missing")
+        if e["stairs"] == "yes" and e["stair_count"] == 0:
+            add("error", "STAIRS_CONFLICT", where, "stairs=yes but stair_count is 0")
         if e["stairs"] == "no" and (e["stair_count"] or 0) > 0:
             add("error", "STAIRS_CONFLICT", where, "stairs=no but stair_count > 0")
         if e["stair_count"] is not None and e["stair_count"] < 0:
@@ -358,10 +382,13 @@ def completeness(ds: Dataset, fields: Optional[dict] = None) -> dict:
 
     per_attr = {c: sum(known(e, c) for e in edges) for c in fields["completeness_attributes"] + fields["secondary_attributes"]}
     complete = sum(all(known(e, c) for c in fields["completeness_attributes"]) for e in edges)
+    design = sum(all(known(e, c) for c in fields["design_attributes"]) for e in edges)
     return {
         "edges_total": total,
         "edges_complete": complete,
         "edges_complete_pct": round(100 * complete / total, 1) if total else 0.0,
+        "edges_design_complete": design,
+        "design_criterion_1_met": bool(total) and design == total,
         "target_pct": target,
         "target_met": bool(total) and 100 * complete / total >= target,
         "per_attribute_known": per_attr,

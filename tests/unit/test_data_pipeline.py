@@ -119,6 +119,7 @@ class ValidationTests(unittest.TestCase):
     def test_contract_conflicts_are_errors(self):
         cases = {
             "EDGE_TYPE_CONFLICT": lambda ds: ds.edges[4].update(stairs="unknown"),
+            "STAIRS_CONFLICT": lambda ds: ds.edges[4].update(stair_count=0),
             "RESERVED_ID": lambda ds: ds.edges[0].update(edge_id="OUT_E01_REV"),
             "NODE_NO_BUILDING": lambda ds: ds.nodes[0].update(level=2),
             "INDOOR_XY": lambda ds: ds.nodes[0].update(indoor_x=5.0),
@@ -132,6 +133,32 @@ class ValidationTests(unittest.TestCase):
                 ds = copy.deepcopy(self.ds)
                 change(ds)
                 self.assertIn(code, {i.code for i in d.validate(ds, as_of=AS_OF) if i.level == "error"})
+
+    def test_damaged_files_are_reported_not_crashing(self):
+        def replace_text(old, new):
+            return lambda text: text.replace(old, new, 1).encode("utf-8")
+        cases = {
+            "ENCODING": lambda text: text.replace("SYNTHETIC", "SYNTH\u00c9TIC", 1).encode("cp1252"),
+            "DELIMITER": lambda text: text.replace(",", ";").encode("utf-8"),
+            "EMPTY_TABLE": lambda text: text.splitlines()[0].encode("utf-8"),
+            "EXTRA_CELLS": replace_text("SYNTHETIC\n", "SYNTHETIC,extra\n"),
+            "BAD_VALUE": replace_text(",walkway,92,", ",walkway,nan,"),
+        }
+        for code, damage in cases.items():
+            with self.subTest(code), tempfile.TemporaryDirectory() as tmp:
+                write_dataset(Path(tmp), self.ds)
+                p = Path(tmp) / "edges.csv"
+                text = p.read_text(encoding="utf-8").replace("92.0", "92")
+                p.write_bytes(damage(text))
+                issues = d.validate(d.load_dataset(Path(tmp)), as_of=AS_OF)
+                self.assertIn(code, {i.code for i in issues if i.level == "error"})
+
+    def test_blank_rows_from_excel_are_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_dataset(Path(tmp), self.ds)
+            p = Path(tmp) / "nodes.csv"
+            p.write_text(p.read_text(encoding="utf-8") + "," * 13 + "\n", encoding="utf-8")
+            self.assertEqual(len(d.load_dataset(Path(tmp)).nodes), len(self.ds.nodes))
 
     def test_hours_and_waypoints_parsing(self):
         self.assertTrue(d.is_open_at("07:30-18:00", "10:00"))
@@ -335,6 +362,33 @@ class QueryGeneratorTests(unittest.TestCase):
         self.assertIn("hard rule", notes)
 
 
+class PairsTests(unittest.TestCase):
+    def setUp(self):
+        self.graph = d.Graph(d.load_dataset(SYN))
+        self.spec = json.loads((ROOT / "evaluation" / "queries" / "pairs_synthetic.json").read_text(encoding="utf-8"))
+
+    def load(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "pairs.json"
+            p.write_text(json.dumps(self.spec), encoding="utf-8")
+            return generate_queries.generate(SYN, pairs_file=p)
+
+    def test_design_set_has_forty_queries(self):
+        std = [q for q in self.load()["queries"] if q["category"] == "standard"]
+        self.assertEqual(len(std), 40)
+        self.assertEqual(set(Counter((q["profile"], q["weather"]) for q in std).values()), {5})
+        self.assertEqual({q["time"] for q in std}, {"10:00"})
+
+    def test_bad_pairs_are_refused(self):
+        changes = ({"calibration_pairs": [["OSMAN", "N28"]]}, {"test_pairs": self.spec["test_pairs"][:4]}, {"time": "20:00"},
+                   {"calibration_pairs": [["OSMAN", "NOWHERE"]]})
+        for change in changes:
+            with self.subTest(change):
+                self.setUp()
+                self.spec.update(change)
+                self.assertRaises(SystemExit, self.load)
+
+
 class SusTests(unittest.TestCase):
     def row(self, odd, even):
         r = {"participant_id": "P01"}
@@ -351,6 +405,18 @@ class SusTests(unittest.TestCase):
         r = self.row(3, 3)
         r["q4"] = "6"
         self.assertEqual(score_sus.summarise([r])["rejected_rows"][0]["participant_id"], "P01")
+
+    def test_decimal_and_repeated_participant_rejected(self):
+        self.assertEqual(score_sus.summarise([self.row(4, 2) | {"q1": "3.7"}])["n"], 0)
+        s = score_sus.summarise([self.row(4, 2), self.row(5, 1), self.row(4, 2) | {"participant_id": "P02"}])
+        self.assertEqual((s["n"], len(s["rejected_rows"])), (1, 2))
+
+    def test_task_completion(self):
+        s = score_sus.summarise([self.row(4, 2) | {"task1": "yes", "task2": "no"},
+                                 self.row(4, 2) | {"participant_id": "P02", "task1": "Yes", "task2": None}])
+        self.assertEqual(s["task_completion"]["per_task"]["task1"]["rate_pct"], 100.0)
+        self.assertEqual((s["task_completion"]["completed"], s["task_completion"]["attempted"]), (2, 3))
+        self.assertIsNotNone(s["warning"])
 
     def test_pass_threshold(self):
         rows = [self.row(4, 2) | {"participant_id": f"P0{i}"} for i in range(1, 4)]

@@ -17,11 +17,15 @@ import generate_queries
 import iars_data
 import iars_eval
 import run_benchmark
+import run_failure_cases
+import run_sensitivity
 from app.cognitive.mobility_profiles import MOBILITY_PROFILES, VALID_PROFILES
 from app.cognitive.rule_engine import check_edge
 from iars_app import AppGraph
+from iars_design import DesignMetrics
 
 SYN = ROOT / "data" / "sample" / "synthetic"
+PAIRS = ROOT / "evaluation" / "queries" / "pairs_synthetic.json"
 ADAPTERS = {"engine": ROOT / "evaluation" / "adapters" / "iars_adapter.py", "weighted": ROOT / "evaluation" / "weighted_baseline.py"}
 
 
@@ -113,4 +117,43 @@ def test_benchmark_writes_three_way_comparison(tmp_path, monkeypatch):
     assert set(result["summary"]["comparison"]["systems"]) == {"distance_only", "weighted", "engine"}
     assert result["meta"]["synthetic"] is True
     assert "NOT EVIDENCE" in (tmp_path / "out" / "summary.md").read_text(encoding="utf-8")
-    assert (tmp_path / "out" / "comparison.csv").exists()
+    design = result["summary"]["design"]
+    assert [c[0] for c in design["criteria"]] == ["1", "2", "3", "4", "5", "6a", "6b", "7", "8", "9", "10"]
+    assert sum(p["queries"] for p in design["per_profile"].values()) == design["all"]["queries"] == 32
+    for name in ("comparison.csv", "per_profile.csv", "per_query.csv", "failure_analysis.csv"):
+        assert (tmp_path / "out" / name).exists()
+
+
+def test_design_metrics_definitions(graph, bdef):
+    metrics = DesignMetrics(SYN, graph, bdef)
+    q = {"profile": "wheelchair", "weather": "clear", "time": "10:00", "origin": "OUT_J02", "destination": "OUT_J04"}
+    stairs = metrics.barriers(["OUT_E05"], q)
+    assert (stairs["hard"], stairs["difficult"], stairs["barriers"]) == (1, 0, 1)
+    assert stairs["barrier_m"] == graph.edges["OUT_E05"]["distance_m"]
+    for query in generate_queries.generate(SYN, pairs_file=PAIRS)["queries"]:
+        if query["category"] != "standard":
+            continue
+        base = iars_eval.distance_only_baseline(graph, query["origin"], query["destination"])
+        row = metrics.evaluate(query, base, base, repeats=1)
+        assert row["search_cost_equal"] is True
+        assert row["astar_expanded"] <= row["dijkstra_expanded"]
+        assert row["d_6a"] is True
+        assert row["d_6b"] in (None, False)
+        if row["d_hard"] == 0:
+            assert row["d_fewest_possible"] <= row["d_barriers"]
+
+
+def test_failure_cases_on_synthetic_graph():
+    summary = run_failure_cases.run(SYN)
+    status = {r["id"]: r["status"] for r in summary["results"]}
+    assert list(status) == [f"E{i}" for i in range(1, 9)]
+    assert {status[c] for c in ("E2", "E4", "E6", "E7", "E8")} == {"PASS"}
+    assert status["E5"] == "MANUAL"
+    assert summary["pass"] is not True
+
+
+def test_sensitivity_restores_the_engine_parameters():
+    before = {name: p.fuzzy_params for name, p in MOBILITY_PROFILES.items()}
+    rows, synthetic = run_sensitivity.run(SYN, PAIRS)
+    assert synthetic and len(rows) == 24
+    assert {name: p.fuzzy_params for name, p in MOBILITY_PROFILES.items()} == before

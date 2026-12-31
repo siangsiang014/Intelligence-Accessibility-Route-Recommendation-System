@@ -1,7 +1,6 @@
 # System Usability Scale (SUS) questionnaire
 
-Give each participant a short task script first (choose a profile, set rain on/off, get a route to a
-destination, read the explanation, report a blocked path). Then ask them to rate each statement from
+Run the tasks in [TASK_SCRIPT.md](TASK_SCRIPT.md) first. Then ask the participant to rate each statement from
 **1 (strongly disagree)** to **5 (strongly agree)**.
 
 1. I think that I would like to use this system frequently.
@@ -21,4 +20,4 @@ sum x 2.5 gives 0-100. Target for this project: mean >= 68.
 Record answers under an anonymous id (P01, P02, ...) and an optional group (e.g. wheelchair, crutch,
 stroller, pedestrian) in `evaluation/usability/sus_responses.csv`. Do not collect names. Keep the raw file out
 of Git if it could identify anyone; publish only the aggregated `sus_summary.json`.
-Obtain consent before the session and tell participants they can stop at any time.
+Obtain consent ([information sheet](PARTICIPANT_INFORMATION.md), [consent form](CONSENT_FORM.md)) before the session and tell participants they can stop at any time.

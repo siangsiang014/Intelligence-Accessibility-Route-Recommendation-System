@@ -14,6 +14,7 @@
   },
   "completeness_attributes": ["stairs", "ramp", "slope_deg", "width_m", "covered"],
   "secondary_attributes": ["surface", "kerb", "slippery_when_wet", "shared_with_vehicles", "obstacles"],
+  "design_attributes": ["stairs", "ramp", "slope_deg", "width_m", "surface", "slippery_when_wet", "covered", "kerb"],
   "completeness_target_pct": 95,
   "shared_portals": ["N28_ENT", "N28_BRIDGE", "N28A_ENT", "N28A_L2", "N28_ENT_L3"],
   "limits": {

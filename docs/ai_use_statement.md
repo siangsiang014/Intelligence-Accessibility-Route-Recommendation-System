@@ -40,7 +40,8 @@ Do not claim that scaffold placeholders are implemented or evaluated features.
   `evaluation/`.
 - **Material generated**: `data/schemas/`, the synthetic graph in `data/sample/synthetic/`, the Member 4 scripts
   listed in `scripts/USAGE.md` (except `init_database.py`), `evaluation/` (protocol, barrier definition, adapters,
-  weighted baseline, synthetic queries), `docs/evaluation/SUS_QUESTIONNAIRE.md`,
+  weighted baseline, synthetic queries), `docs/evaluation/` (SUS questionnaire, session script, information sheet,
+  consent form),
   `tests/unit/test_data_pipeline.py` and `tests/test_evaluation_engine.py`.
 - **Not generated**: no campus measurement, SUS answer or evaluation result was produced by AI. The synthetic graph
   is invented test data and is labelled as such.

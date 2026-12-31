@@ -41,6 +41,7 @@ def main() -> int:
     print(f"nodes={len(ds.nodes)} edges={len(ds.edges)} buildings={len(ds.buildings)} synthetic={ds.is_synthetic}")
     print(f"edges with all of stairs/ramp/slope/width/cover: {c['edges_complete']}/{c['edges_total']} ({c['edges_complete_pct']}%)")
     print(f"completeness target (>= {c['target_pct']}%): {'MET' if c['target_met'] else 'NOT MET'}")
+    print(f"edges with every attribute of design report Appendix C: {c['edges_design_complete']}/{c['edges_total']}")
     print(f"success criterion 1 (every walkway complete): {'MET' if c['success_criterion_1_met'] else 'NOT MET'}")
     print(f"errors={report['issue_counts']['error']} warnings={report['issue_counts']['warning']}")
 

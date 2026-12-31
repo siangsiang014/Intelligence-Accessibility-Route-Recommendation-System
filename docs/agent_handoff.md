@@ -374,3 +374,25 @@ uncommitted. Tell the user to ask Codex to review the resulting working-tree dif
   - Member 2, `tests/test_api.py` `test_difficult_threshold_forwarded_and_error_content_negotiation`: sends no `query_time`, so it fails when the suite runs outside the test lift's opening hours. Pass a fixed `query_time`.
 - Limitations: no surveyed outdoor graph and no SUS responses exist yet, so there are no reportable evaluation results. Synthetic benchmark numbers are not evidence.
 - Next steps: field survey (issue #3) into `data/raw/survey/outdoor/`, then the commands in `scripts/USAGE.md`; agree `barrier_definition.json` and the reading of criterion 4 before the final run; SUS sessions. All changes left unstaged and uncommitted for the user.
+
+### Claude Code - 1 January 2027 - Member 4 Evaluation Aligned with the Design Report
+
+- Task: fix input-checking bugs and add the metrics, failure cases and usability forms of design report draft v0.2 (user request), on `feature/data-evaluation` (PR #8).
+- Affected files:
+  - New: `scripts/iars_design.py`, `scripts/run_failure_cases.py`, `scripts/run_sensitivity.py`, `evaluation/queries/pairs_template.json`, `evaluation/queries/pairs_synthetic.json`, `docs/evaluation/PARTICIPANT_INFORMATION.md`, `docs/evaluation/CONSENT_FORM.md`, `docs/evaluation/TASK_SCRIPT.md`.
+  - Modified: `scripts/iars_data.py`, `generate_queries.py`, `run_benchmark.py`, `score_sus.py`, `validate_data.py`, `USAGE.md`, `data/schemas/fields.json` (adds `design_attributes`), `evaluation/PROTOCOL.md`, the SUS template and questionnaire, both Member 4 test files, `docs/ai_use_statement.md`, `docs/contribution_log.md`.
+- Fixed: NaN/infinite numbers, `stairs=yes` with 0 steps, empty tables, non-UTF-8 files, semicolon files, extra cells and blank Excel rows in the survey CSVs; decimal answers and repeated participant ids in the SUS file.
+- Decisions:
+  - The design report criteria (Table 3) come first in `summary.md`; the proposal criteria and the independent barrier count stay as a second view, because the design report's barrier uses the engine's own fuzzy score.
+  - The final query set is 5 chosen pairs x 4 profiles x 2 weather states. Test pairs and calibration pairs may not overlap.
+- Checks and results:
+  - Full `pytest`: 150 passed, 1 failed at 02:04 local time. The failure is the clock-dependent Member 2 test already listed; all of `tests/test_api.py` passes with the clock at 12:00.
+  - `run_failure_cases.py` on synthetic data: E2, E4, E6, E7, E8 pass; E1 and E3 fail (below); E5 is a manual browser check.
+  - `run_benchmark.py` and `run_sensitivity.py` run end to end on synthetic data. NOT EVIDENCE.
+- Findings for other members (not changed here):
+  - Member 1, E1, `app/cognitive/route_engine.py` `_unreachable_response`: when approved blocks cut off the destination, `blocking_barriers` is empty because `_baseline_adjacency` already removed the blocked edges. The design report expects the barriers in the response.
+  - Member 2, E3, `app/config.py` and `.env.example`: `MAX_SNAP_DISTANCE_M` is 100, the design report says 50 m.
+  - Member 1, fuzzy rule F11: a flat, wide, covered path with tiles (or an unknown surface) gets a factor of exactly 2.0, so it counts as a difficult edge in 6a and 6b.
+  - Team, criterion 6a: it can be impossible to meet when the shortest route breaks a hard rule. Its stairs count as a hard violation, not as a difficult edge, so a legal detour may have more difficult edges. All 10 misses on the synthetic set are of this kind. Decide the reading before the final run.
+- Limitations: no surveyed graph and no SUS responses exist yet. The report button (E1), E5, live location and PWA installation need a check on a device.
+- Next steps: field survey (issue #3), fill in `evaluation/queries/pairs_final.json`, the commands in `scripts/USAGE.md`, SUS sessions with at least 8 participants. All changes left unstaged and uncommitted for the user.
