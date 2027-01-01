@@ -33,6 +33,26 @@ Do not claim that scaffold placeholders are implemented or evaluated features.
   tests and documentation by **Muhammad Aniq bin Ahmad Iskander**.
 - **Responsible member**: Muhammad Aniq bin Ahmad Iskander.
 
+## Issues #9 and #10 — cognitive engine fixes (app/cognitive)
+
+- **Tool**: Claude Code (Anthropic), used as a coding assistant on the
+  `fix/cognitive-issues-9-10` branch.
+- **Purpose**: fixing the bugs listed in Issue #9 and the first item of
+  Issue #10 (using building frames for lift hours).
+- **How it was used**: Member 1 specified each fix, its limits and what had
+  to stay unchanged. The assistant wrote a failing test for each bug, then
+  the code change, and updated the related documentation.
+- **Material generated**: changes to `rule_engine.py`, `fuzzy_engine.py`,
+  `route_engine.py`, `explanation.py`, `frames.py` and
+  `knowledge_base.py`; tests in `test_rule_engine.py`,
+  `test_fuzzy_engine.py`, `test_routing.py` and `test_knowledge_base.py`;
+  updates to `docs/rule_base.md` and `docs/fuzzy_design.md`.
+- **Verification**: full pytest suite (194 tests passing, 156 before the
+  change) and `scripts/run_failure_cases.py` on the synthetic graph (E1 now
+  passes; E5 is a manual browser check). Manual review by Member 1:
+  **to be completed and recorded here before submission**.
+- **Responsible member**: Muhammad Aniq bin Ahmad Iskander.
+
 ## Data pipeline and evaluation (Member 4)
 
 - **Tool**: Claude Code (Anthropic), used as a coding assistant on the `feature/data-evaluation` branch.
