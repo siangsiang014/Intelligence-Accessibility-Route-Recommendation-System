@@ -8,6 +8,72 @@ from datetime import datetime, timezone
 from typing import Any
 
 
+_STEP_EXCLUDED_PROFILES = frozenset({"wheelchair", "stroller"})
+
+_EDITABLE_EDGE_COLUMNS = frozenset(
+    {
+        "is_blocked",
+        "in_service",
+        "stairs",
+        "stair_count",
+        "kerb",
+        "width_m",
+        "slope_deg",
+        "surface",
+        "surface_score",
+    }
+)
+
+_GRAPH_MUTATION_VERSION: int = 0
+_GRAPH_SNAPSHOT_CACHE: tuple[
+    tuple[str, int, int],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+] | None = None
+
+
+def _bump_graph_version() -> None:
+    global _GRAPH_MUTATION_VERSION, _GRAPH_SNAPSHOT_CACHE
+    _GRAPH_MUTATION_VERSION += 1
+    _GRAPH_SNAPSHOT_CACHE = None
+
+
+def get_graph_mutation_version() -> int:
+    return _GRAPH_MUTATION_VERSION
+
+
+def invalidate_graph_cache() -> None:
+    """Explicitly invalidate the cached graph snapshot."""
+    _bump_graph_version()
+
+
+def get_graph_snapshot(
+    conn: sqlite3.Connection, db_path: str | None = None
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Return `(nodes, edges, buildings)` using a safe version-checked snapshot cache."""
+    global _GRAPH_SNAPSHOT_CACHE
+    if not db_path or str(db_path) == ":memory:":
+        return (
+            list_nodes(conn),
+            list_edges(conn, include_blocked=True),
+            list_buildings(conn),
+        )
+
+    ver_row = conn.execute("PRAGMA data_version").fetchone()
+    data_version = int(ver_row[0]) if ver_row is not None else 0
+    key = (str(db_path), _GRAPH_MUTATION_VERSION, data_version)
+    if _GRAPH_SNAPSHOT_CACHE is not None and _GRAPH_SNAPSHOT_CACHE[0] == key:
+        _, nodes, edges, buildings = _GRAPH_SNAPSHOT_CACHE
+        return list(nodes), list(edges), list(buildings)
+
+    nodes = list_nodes(conn)
+    edges = list_edges(conn, include_blocked=True)
+    buildings = list_buildings(conn)
+    _GRAPH_SNAPSHOT_CACHE = (key, nodes, edges, buildings)
+    return list(nodes), list(edges), list(buildings)
+
+
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -24,6 +90,7 @@ def clear_graph_data(conn: sqlite3.Connection, *, clear_reports: bool = True) ->
     conn.execute("DELETE FROM nodes")
     conn.execute("DELETE FROM buildings")
     conn.commit()
+    _bump_graph_version()
 
 
 # ---------------------------------------------------------------------------
@@ -88,6 +155,7 @@ def upsert_building(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
             data.get("notes", ""),
         ),
     )
+    _bump_graph_version()
 
 
 # ---------------------------------------------------------------------------
@@ -114,13 +182,19 @@ def _split_id_list(raw: str | None) -> list[str]:
 
 
 def resolve_location_to_node(
-    conn: sqlite3.Connection, identifier: str
+    conn: sqlite3.Connection,
+    identifier: str,
+    *,
+    profile: str | None = None,
 ) -> dict[str, Any] | None:
     """Resolve either a node_id (e.g. N28A_ENT) or building_id (e.g. N28A).
 
-    Per Design Section 3.1, when a building ID is selected, the first entrance
-    listed in the building frame (`entrance_node_ids`) is used as the start or
-    end node before falling back to node lookup by `building_id`.
+    Per Design Section 3.1, when a building ID is selected:
+    - Step-excluded mobility profiles (`wheelchair`, `stroller`) prefer the first
+      valid entrance in `step_free_entrance_ids` before falling back to
+      `entrance_node_ids`.
+    - Other profiles resolve to the first listed entrance in `entrance_node_ids`
+      before falling back to node lookup by `building_id`.
     """
     clean_id = identifier.strip()
     if not clean_id:
@@ -138,11 +212,20 @@ def resolve_location_to_node(
     elif clean_id.upper() == "OTHMAN":
         alias_candidates.append("OSMAN")
 
-    # Building frame first-entrance resolution (Section 3.1)
+    norm_profile = (profile or "").strip().lower()
+    prefer_step_free = norm_profile in _STEP_EXCLUDED_PROFILES
+
+    # Building frame entrance resolution (Section 3.1)
     for candidate in alias_candidates:
         building = get_building(conn, candidate)
         if building is not None:
-            for entrance_id in _split_id_list(building.get("entrance_node_ids")):
+            ordered_ids: list[str] = []
+            if prefer_step_free:
+                ordered_ids.extend(_split_id_list(building.get("step_free_entrance_ids")))
+            for eid in _split_id_list(building.get("entrance_node_ids")):
+                if eid not in ordered_ids:
+                    ordered_ids.append(eid)
+            for entrance_id in ordered_ids:
                 entrance_node = get_node(conn, entrance_id)
                 if entrance_node is not None:
                     return entrance_node
@@ -206,6 +289,7 @@ def upsert_node(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
             data.get("notes", ""),
         ),
     )
+    _bump_graph_version()
 
 
 # ---------------------------------------------------------------------------
@@ -266,6 +350,8 @@ def set_edge_blocked(
             (1 if blocked else 0, eid),
         )
         updated = updated or (cursor.rowcount > 0)
+    if updated:
+        _bump_graph_version()
     return updated
 
 
@@ -288,6 +374,38 @@ def set_edge_in_service(
             (1 if in_service else 0, eid),
         )
         updated = updated or (cursor.rowcount > 0)
+    if updated:
+        _bump_graph_version()
+    return updated
+
+
+def update_edge_attributes(
+    conn: sqlite3.Connection,
+    edge_id: str,
+    updates: dict[str, Any],
+    *,
+    include_reverse: bool = True,
+) -> bool:
+    """Update allowlisted accessibility attributes on an edge (and optionally its `_REV` pair)."""
+    filtered = {k: v for k, v in updates.items() if k in _EDITABLE_EDGE_COLUMNS}
+    if not filtered:
+        return False
+    target_ids = get_paired_edge_ids(conn, edge_id) if include_reverse else [edge_id]
+    if not target_ids:
+        return False
+
+    cols = list(filtered.keys())
+    set_clause = ", ".join(f"{col} = ?" for col in cols)
+    values = [filtered[col] for col in cols]
+    updated = False
+    for eid in target_ids:
+        cursor = conn.execute(
+            f"UPDATE edges SET {set_clause} WHERE edge_id = ?",
+            [*values, eid],
+        )
+        updated = updated or (cursor.rowcount > 0)
+    if updated:
+        _bump_graph_version()
     return updated
 
 
@@ -360,6 +478,7 @@ def upsert_edge(conn: sqlite3.Connection, data: dict[str, Any]) -> None:
             data.get("notes", ""),
         ),
     )
+    _bump_graph_version()
 
 
 # ---------------------------------------------------------------------------
@@ -466,6 +585,30 @@ def count_approved_reports_for_edge(
 
     row = conn.execute(sql, params).fetchone()
     return int(row["cnt"])
+
+
+def list_approved_reports_for_edges(
+    conn: sqlite3.Connection, edge_ids: list[str]
+) -> list[dict[str, Any]]:
+    """Return all currently approved reports targeting any of `edge_ids`, ordered by `report_id`."""
+    if not edge_ids:
+        return []
+    placeholders = ", ".join("?" for _ in edge_ids)
+    rows = conn.execute(
+        f"SELECT * FROM reports WHERE edge_id IN ({placeholders}) AND status = 'approved' ORDER BY report_id ASC",
+        list(edge_ids),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def set_report_edge_snapshot(
+    conn: sqlite3.Connection, report_id: int, snapshot_json: str
+) -> None:
+    """Store the pre-report baseline edge attribute snapshot on a report row."""
+    conn.execute(
+        "UPDATE reports SET edge_snapshot_json = ? WHERE report_id = ?",
+        (snapshot_json, report_id),
+    )
 
 
 def get_admin_by_username(

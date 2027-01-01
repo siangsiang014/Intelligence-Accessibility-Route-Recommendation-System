@@ -187,6 +187,13 @@ function positionIndoorHoverCard(node) {
   card.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
 }
 
+function isSelectableEndpointId(nodeId) {
+  if (!nodeId || !endpointSelectCallback) return false;
+  const startSelect = document.getElementById('start');
+  if (!startSelect) return false;
+  return [...startSelect.options].some(opt => opt.value === nodeId);
+}
+
 function showIndoorHoverCard(node, { pinned = false } = {}) {
   const card = document.getElementById('indoor-hover-card');
   if (!card || !node) return;
@@ -197,6 +204,7 @@ function showIndoorHoverCard(node, { pinned = false } = {}) {
   const cat = POI_CATEGORY_META[node.category] || POI_CATEGORY_META.facility;
   const wc = WHEELCHAIR_BADGE_MAP[node.wheelchair_access] || null;
   const tags = Array.isArray(node.tags) ? node.tags : [];
+  const canSelectEndpoint = pinned && isSelectableEndpointId(node.node_id);
 
   card.style.setProperty('--card-accent', cat.color);
   card.classList.toggle('is-pinned', Boolean(pinned));
@@ -219,6 +227,32 @@ function showIndoorHoverCard(node, { pinned = false } = {}) {
     ${badgesHtml ? `<div class="ihc-meta">${badgesHtml}</div>` : ''}
     ${node.open_hours ? `<div class="ihc-hours">Hours: ${escapeHtml(node.open_hours)}</div>` : ''}
   `;
+
+  if (canSelectEndpoint) {
+    const actions = document.createElement('div');
+    actions.className = 'indoor-popup-actions';
+    const setStart = document.createElement('button');
+    setStart.type = 'button';
+    setStart.className = 'indoor-popup-btn';
+    setStart.textContent = 'Set as start';
+    setStart.addEventListener('click', evt => {
+      evt.stopPropagation();
+      endpointSelectCallback('start', node.node_id);
+      hideIndoorHoverCard({ force: true });
+    });
+    const setDest = document.createElement('button');
+    setDest.type = 'button';
+    setDest.className = 'indoor-popup-btn';
+    setDest.textContent = 'Set as destination';
+    setDest.addEventListener('click', evt => {
+      evt.stopPropagation();
+      endpointSelectCallback('destination', node.node_id);
+      hideIndoorHoverCard({ force: true });
+    });
+    actions.append(setStart, setDest);
+    card.append(actions);
+  }
+
   card.hidden = false;
   positionIndoorHoverCard(node);
 }
@@ -669,20 +703,29 @@ function renderFloorGraphAndRoute(floor) {
     }
   }
 
-  // Interactive room directory mode (e.g. Block N28A 154 surveyed room POIs, no indoor routing)
+  // Interactive room directory mode (e.g. Block N28A 154 surveyed room POIs)
+  // Coexists with routed `floor.nodes` below by deduplicating rendered `node_id`s.
+  const startVal = document.getElementById('start')?.value;
+  const destVal = document.getElementById('destination')?.value;
+  const renderedPoiNodeIds = new Set();
   const allBuildingPois = getBuildingPoiNodes(activeBuildingId);
   if (allBuildingPois.length > 0) {
     const floorPois = allBuildingPois.filter(n => Number(n.level) === Number(floor.level));
     for (const poi of floorPois) {
+      renderedPoiNodeIds.add(poi.node_id);
       const cat = POI_CATEGORY_META[poi.category] || POI_CATEGORY_META.facility;
       const pos = pixelToSimpleLatLng(poi.indoor_x, poi.indoor_y, H);
       const isHighlighted = highlightedPoiId === poi.node_id;
+      const isTransfer = transferNodeIds.has(poi.node_id);
+      const isEndpoint = poi.node_id === startVal || poi.node_id === destVal;
       const isDimmed = activePoiFilter !== 'all' && poi.category !== activePoiFilter;
 
       const pin = document.createElement('div');
       pin.className = [
         'indoor-poi-pin',
         isHighlighted ? 'is-highlighted' : '',
+        isTransfer ? 'is-transfer' : '',
+        isEndpoint ? 'is-endpoint' : '',
         isDimmed ? 'is-dimmed' : '',
       ]
         .filter(Boolean)
@@ -693,13 +736,27 @@ function renderFloorGraphAndRoute(floor) {
 
       const marker = L.marker(pos, {
         icon: L.divIcon({
-          className: 'indoor-node-marker',
+          className: `indoor-node-marker${isDimmed ? ' is-dimmed-marker' : ''}`,
           html: pin,
-          iconSize: [0, 0],
+          iconSize: [44, 44],
+          iconAnchor: [22, 22],
         }),
+        keyboard: !isDimmed,
         alt: `${poi.name || poi.node_id} (${floor.label})`,
-        zIndexOffset: isHighlighted ? 600 : poi.category === 'lift' || poi.category === 'entrance' ? 220 : 50,
+        zIndexOffset:
+          isHighlighted || isEndpoint || isTransfer
+            ? 600
+            : poi.category === 'lift' || poi.category === 'entrance'
+              ? 220
+              : 50,
       }).addTo(graphLayer);
+
+      const pinAndShow = evt => {
+        if (evt) L.DomEvent.stopPropagation(evt);
+        highlightedPoiId = poi.node_id;
+        renderFloorGraphAndRoute(floor);
+        showIndoorHoverCard(poi, { pinned: true });
+      };
 
       marker.on('mouseover', () => {
         if (!isDimmed) showIndoorHoverCard(poi, { pinned: false });
@@ -709,21 +766,30 @@ function renderFloorGraphAndRoute(floor) {
           hideIndoorHoverCard({ force: false });
         }
       });
-      marker.on('click', evt => {
-        L.DomEvent.stopPropagation(evt);
-        highlightedPoiId = poi.node_id;
-        renderFloorGraphAndRoute(floor);
-        showIndoorHoverCard(poi, { pinned: true });
+      marker.on('click', pinAndShow);
+      marker.on('add', () => {
+        const el = marker.getElement();
+        if (!el || isDimmed) return;
+        el.setAttribute('aria-label', `${poi.name || poi.node_id}, ${cat.label}, ${floor.label}`);
+        el.addEventListener('focus', () => showIndoorHoverCard(poi, { pinned: false }));
+        el.addEventListener('blur', () => {
+          if (pinnedPoiNode?.node_id !== poi.node_id) {
+            hideIndoorHoverCard({ force: false });
+          }
+        });
+        el.addEventListener('keydown', evt => {
+          if (evt.key === 'Enter' || evt.key === ' ') {
+            evt.preventDefault();
+            pinAndShow(evt);
+          }
+        });
       });
     }
-    return;
   }
 
-  // Indoor nodes (lifts, stairs, entrances, rooms)
-  const startVal = document.getElementById('start')?.value;
-  const destVal = document.getElementById('destination')?.value;
-
+  // Indoor graph nodes not already rendered by the POI directory (lifts, stairs, entrances, rooms)
   for (const node of floor.nodes || []) {
+    if (renderedPoiNodeIds.has(node.node_id)) continue;
     const pos = pixelToSimpleLatLng(node.indoor_x, node.indoor_y, H);
     const isTransfer = transferNodeIds.has(node.node_id);
     const isEndpoint = node.node_id === startVal || node.node_id === destVal;
@@ -748,7 +814,8 @@ function renderFloorGraphAndRoute(floor) {
       icon: L.divIcon({
         className: 'indoor-node-marker',
         html: pin,
-        iconSize: [0, 0],
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
       }),
       title: node.name,
       alt: node.name,
@@ -917,7 +984,7 @@ function renderActiveIndoorState({ refit = false } = {}) {
   if (subEl) {
     subEl.textContent =
       bldgPois.length > 0
-        ? `${floorPoisCount} rooms · Hover a pin for details`
+        ? `${floorPoisCount} rooms · Tap or hover a pin for details`
         : '2D indoor floorplan';
   }
   if (searchWrap) {
@@ -1071,7 +1138,7 @@ function appendInteractivePoiShortcuts(route, container) {
     const li = document.createElement('li');
     li.className = 'indoor-step-item';
     const text = document.createElement('span');
-    text.textContent = `Block ${bldg.name} · ${poiCount} rooms across Aras 1–5 (hover pins for room details).`;
+    text.textContent = `Block ${bldg.name} · ${poiCount} rooms across Aras 1–5 (tap or hover pins for room details).`;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'indoor-step-open';

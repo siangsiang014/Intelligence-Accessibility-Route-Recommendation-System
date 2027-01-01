@@ -114,6 +114,7 @@ CREATE TABLE IF NOT EXISTS reports (
     status         TEXT NOT NULL DEFAULT 'pending'
                    CHECK (status IN ('pending', 'approved', 'rejected', 'resolved')),
     admin_note     TEXT DEFAULT '',
+    edge_snapshot_json TEXT,
     reviewed_by    INTEGER REFERENCES admins(admin_id) ON DELETE SET NULL,
     created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
     reviewed_at    TEXT,

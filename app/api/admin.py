@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import wraps
 from typing import Any, Callable
 
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, current_app, jsonify, request, session
 from werkzeug.security import check_password_hash
 
 from app.database import repository
@@ -14,6 +14,13 @@ from app.services.report_service import (
     ReportNotFoundError,
     ReportStateConflictError,
     review_report,
+)
+from app.services.security import (
+    check_rate_limit,
+    clear_rate_limit_key,
+    ensure_csrf_token,
+    record_rate_limit_hit,
+    verify_admin_csrf,
 )
 from app.services.validation import (
     VALID_REPORT_STATUSES,
@@ -46,8 +53,21 @@ def require_admin(view_func: Callable[..., Any]) -> Callable[..., Any]:
     return wrapped
 
 
+@admin_bp.before_request
+def protect_admin_csrf():
+    return verify_admin_csrf()
+
+
 @admin_bp.post("/admin/login")
 def admin_login():
+    limit = int(current_app.config.get("ADMIN_LOGIN_RATE_LIMIT", 10))
+    window_s = int(current_app.config.get("ADMIN_LOGIN_RATE_WINDOW_S", 300))
+    rate_blocked = check_rate_limit(
+        "admin_login_fail", limit=limit, window_s=window_s, record_hit=False
+    )
+    if rate_blocked is not None:
+        return rate_blocked
+
     payload = request.get_json(silent=True)
     creds = validate_login_request(payload)
     conn = get_db()
@@ -56,6 +76,7 @@ def admin_login():
     if admin is None or not check_password_hash(
         admin["password_hash"], creds["password"]
     ):
+        record_rate_limit_hit("admin_login_fail", window_s=window_s)
         return (
             jsonify(
                 {
@@ -67,12 +88,20 @@ def admin_login():
             401,
         )
 
+    clear_rate_limit_key("admin_login_fail")
     session.clear()
     session["admin_id"] = admin["admin_id"]
     session["admin_username"] = admin["username"]
+    csrf_token = ensure_csrf_token()
 
     return (
-        jsonify({"authenticated": True, "username": admin["username"]}),
+        jsonify(
+            {
+                "authenticated": True,
+                "username": admin["username"],
+                "csrf_token": csrf_token,
+            }
+        ),
         200,
     )
 
@@ -91,6 +120,7 @@ def admin_session():
                 {
                     "authenticated": True,
                     "username": session.get("admin_username"),
+                    "csrf_token": ensure_csrf_token(),
                 }
             ),
             200,

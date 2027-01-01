@@ -49,8 +49,8 @@
       "level": 2,
       "lat": 1.564685,
       "lon": 103.637470,
-      "indoor_x": 962.0,
-      "indoor_y": 252.0,
+      "indoor_x": 1003.0,
+      "indoor_y": 247.0,
       "coords": "approximate"
     },
     {
@@ -61,8 +61,8 @@
       "level": 1,
       "lat": 1.5647271230259225,
       "lon": 103.6372970693137,
-      "indoor_x": 758.0,
-      "indoor_y": 362.0,
+      "indoor_x": 673.0,
+      "indoor_y": 150.0,
       "coords": "measured"
     }
   ],

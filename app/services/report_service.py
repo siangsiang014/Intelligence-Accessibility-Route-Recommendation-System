@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from typing import Any
 
-from app.cognitive import route_engine as cognitive_route_engine
+from app.cognitive import fuzzy_engine, route_engine as cognitive_route_engine
 from app.database import repository
 from app.services.validation import ValidationError
 
@@ -24,19 +25,28 @@ _ALLOWED_SOURCE_STATUSES: dict[str, tuple[str, ...]] = {
     "resolve": ("approved",),
 }
 
+_SNAPSHOT_FIELDS: tuple[str, ...] = (
+    "is_blocked",
+    "in_service",
+    "stairs",
+    "stair_count",
+    "kerb",
+    "width_m",
+    "slope_deg",
+    "surface",
+    "surface_score",
+)
+
 
 def _notify_cognitive_graph_updated() -> None:
-    """Refresh/invalidate cached cognitive graph and fuzzy tables after DB edits.
-
-    Per Design Sections 2.3 and 3.4, precomputed difficulty tables and the
-    in-memory routing graph are refreshed whenever an approved change updates
-    the persistent SQLite store.
-    """
+    """Refresh/invalidate cached cognitive graph and fuzzy tables after DB edits."""
+    repository.invalidate_graph_cache()
+    fuzzy_engine.reset_cache()
     for hook_name in ("refresh_cache", "invalidate_cache", "rebuild_graph"):
         hook = getattr(cognitive_route_engine, hook_name, None)
         if callable(hook):
             hook()
-            return
+            break
 
 
 def submit_report(conn: sqlite3.Connection, data: dict[str, Any]) -> dict[str, Any]:
@@ -55,6 +65,98 @@ def submit_report(conn: sqlite3.Connection, data: dict[str, Any]) -> dict[str, A
     return repository.create_report(conn, data)
 
 
+def _capture_baseline_snapshot(
+    conn: sqlite3.Connection, paired_ids: list[str]
+) -> dict[str, dict[str, Any]]:
+    """Capture or inherit the untouched survey baseline attributes for `paired_ids`."""
+    active_approved = repository.list_approved_reports_for_edges(conn, paired_ids)
+    for rep in active_approved:
+        raw_snap = rep.get("edge_snapshot_json")
+        if raw_snap:
+            try:
+                parsed = json.loads(raw_snap)
+                if isinstance(parsed, dict) and parsed:
+                    return parsed
+            except (TypeError, ValueError):
+                pass
+
+    snapshot: dict[str, dict[str, Any]] = {}
+    for eid in paired_ids:
+        edge = repository.get_edge(conn, eid)
+        if edge is not None:
+            snapshot[eid] = {col: edge.get(col) for col in _SNAPSHOT_FIELDS}
+    return snapshot
+
+
+def _fallback_baseline_for_legacy_report(
+    conn: sqlite3.Connection, paired_ids: list[str], issue_type: str
+) -> dict[str, dict[str, Any]]:
+    """Construct a safe fallback baseline if an approved report predates `edge_snapshot_json`."""
+    snapshot: dict[str, dict[str, Any]] = {}
+    for eid in paired_ids:
+        edge = repository.get_edge(conn, eid)
+        if edge is None:
+            continue
+        attrs = {col: edge.get(col) for col in _SNAPSHOT_FIELDS}
+        if issue_type == "broken_lift":
+            attrs["in_service"] = 1
+        elif issue_type in ("blocked", "flooding", "other"):
+            attrs["is_blocked"] = 0
+        snapshot[eid] = attrs
+    return snapshot
+
+
+def _apply_issue_overlay(attrs: dict[str, Any], issue_type: str) -> None:
+    """Overlay a single approved report's effect onto an edge attribute dict."""
+    if issue_type == "broken_lift":
+        attrs["in_service"] = 0
+    elif issue_type in ("blocked", "flooding", "other"):
+        attrs["is_blocked"] = 1
+    elif issue_type == "stairs_unmarked":
+        attrs["stairs"] = "yes"
+    elif issue_type == "uncut_kerb":
+        attrs["kerb"] = "uncut"
+    elif issue_type == "narrow_path":
+        cur_w = attrs.get("width_m")
+        attrs["width_m"] = min(float(cur_w), 0.75) if cur_w is not None else 0.75
+    elif issue_type == "steep_slope":
+        cur_s = attrs.get("slope_deg")
+        attrs["slope_deg"] = max(float(cur_s), 9.0) if cur_s is not None else 9.0
+    elif issue_type == "surface_damage":
+        cur_sc = attrs.get("surface_score")
+        attrs["surface"] = "rough_paved"
+        attrs["surface_score"] = max(float(cur_sc), 6.0) if cur_sc is not None else 6.0
+    else:
+        attrs["is_blocked"] = 1
+
+
+def _recompute_edge_pair_state(
+    conn: sqlite3.Connection,
+    paired_ids: list[str],
+    baseline_by_edge: dict[str, dict[str, Any]],
+) -> bool:
+    """Recompute edge attributes from baseline survey snapshot + all active approved reports."""
+    active_approved = repository.list_approved_reports_for_edges(conn, paired_ids)
+    updated = False
+    for eid in paired_ids:
+        base = baseline_by_edge.get(eid)
+        if base is None:
+            edge = repository.get_edge(conn, eid)
+            if edge is None:
+                continue
+            base = {col: edge.get(col) for col in _SNAPSHOT_FIELDS}
+        target = dict(base)
+        for rep in active_approved:
+            _apply_issue_overlay(target, str(rep.get("issue_type") or "blocked").lower())
+        updated = (
+            repository.update_edge_attributes(
+                conn, eid, target, include_reverse=False
+            )
+            or updated
+        )
+    return updated
+
+
 def review_report(
     conn: sqlite3.Connection,
     *,
@@ -63,15 +165,17 @@ def review_report(
     admin_id: int,
     admin_note: str = "",
 ) -> dict[str, Any]:
-    """Apply an admin review action and synchronize walkway/lift status.
+    """Apply an admin review action and synchronize walkway/lift accessibility attributes.
 
-    - Approving a `broken_lift` report marks the linked edge (and reverse pair)
-      out of service (`in_service = 0`, enforced by R6).
-    - Approving other edge barrier reports marks the linked edge (and reverse
-      pair) blocked (`is_blocked = 1`, enforced by R5).
-    - Resolving restores `in_service = 1` or `is_blocked = 0` once no other
-      approved reports of that category remain on the edge pair.
-    - Rejecting leaves the routing graph untouched.
+    - `broken_lift`: marks the linked edge pair out of service (`in_service = 0`, R6).
+    - `blocked`, `flooding`, `other`: marks the linked edge pair closed (`is_blocked = 1`, R5).
+    - Profile-specific structural barriers update only their target attribute so unaffected
+      profiles remain passable (`stairs_unmarked` -> `stairs='yes'` R1/R3; `uncut_kerb` ->
+      `kerb='uncut'` R2/R4; `narrow_path` -> `width_m <= 0.75` R7; `steep_slope` ->
+      `slope_deg >= 9.0` R8; `surface_damage` -> `surface='rough_paved'`, `surface_score >= 6.0`).
+    - `resolve`: restores the pre-report survey baseline snapshot (re-applying any other still-active
+      approved reports on the edge pair) without wiping pre-existing survey closures.
+    - `reject`: leaves the routing graph untouched.
     """
     existing = repository.get_report(conn, report_id)
     if existing is None:
@@ -93,6 +197,30 @@ def review_report(
     }
     new_status = action_to_status[action]
 
+    edge_id = existing.get("edge_id")
+    issue_type = str(existing.get("issue_type") or "blocked").strip().lower()
+    paired_ids = repository.get_paired_edge_ids(conn, edge_id) if edge_id else []
+    baseline_by_edge: dict[str, dict[str, Any]] = {}
+
+    if paired_ids and new_status == "approved":
+        baseline_by_edge = _capture_baseline_snapshot(conn, paired_ids)
+        repository.set_report_edge_snapshot(
+            conn, report_id, json.dumps(baseline_by_edge)
+        )
+    elif paired_ids and new_status == "resolved":
+        raw_snap = existing.get("edge_snapshot_json")
+        if raw_snap:
+            try:
+                parsed = json.loads(raw_snap)
+                if isinstance(parsed, dict):
+                    baseline_by_edge = parsed
+            except (TypeError, ValueError):
+                baseline_by_edge = {}
+        if not baseline_by_edge:
+            baseline_by_edge = _fallback_baseline_for_legacy_report(
+                conn, paired_ids, issue_type
+            )
+
     updated_report = repository.update_report_status(
         conn,
         report_id=report_id,
@@ -104,28 +232,10 @@ def review_report(
     edge_updated = False
     edge_is_blocked: bool | None = None
     edge_in_service: bool | None = None
-    edge_id = existing.get("edge_id")
-    is_lift_report = existing.get("issue_type") == "broken_lift"
 
     if edge_id:
-        if new_status == "approved":
-            if is_lift_report:
-                edge_updated = repository.set_edge_in_service(conn, edge_id, False)
-            else:
-                edge_updated = repository.set_edge_blocked(conn, edge_id, True)
-        elif new_status == "resolved":
-            if is_lift_report:
-                remaining_lift = repository.count_approved_reports_for_edge(
-                    conn, edge_id, issue_type="broken_lift"
-                )
-                if remaining_lift == 0:
-                    edge_updated = repository.set_edge_in_service(conn, edge_id, True)
-            else:
-                remaining_block = repository.count_approved_reports_for_edge(
-                    conn, edge_id, exclude_issue_type="broken_lift"
-                )
-                if remaining_block == 0:
-                    edge_updated = repository.set_edge_blocked(conn, edge_id, False)
+        if new_status in ("approved", "resolved") and paired_ids:
+            edge_updated = _recompute_edge_pair_state(conn, paired_ids, baseline_by_edge)
 
         edge = repository.get_edge(conn, edge_id)
         if edge is not None:

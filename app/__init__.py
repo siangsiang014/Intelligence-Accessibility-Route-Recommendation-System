@@ -43,6 +43,16 @@ def create_app(config_override: type[Any] | dict[str, Any] | None = None) -> Fla
             return redirect(url_for("admin_login_page"))
         return render_template("admin.html")
 
+    if app.config.get("IS_PRODUCTION") and not app.config.get("TESTING"):
+        if app.config.get("SECRET_KEY") == "dev-only-change-in-production":
+            app.logger.warning(
+                "Production mode active with default SECRET_KEY; set a strong SECRET_KEY in environment."
+            )
+        if app.config.get("ADMIN_PASSWORD") == "admin123":
+            app.logger.warning(
+                "Production mode active with default ADMIN_PASSWORD; set a strong ADMIN_PASSWORD in environment."
+            )
+
     with app.app_context():
         init_db()
 

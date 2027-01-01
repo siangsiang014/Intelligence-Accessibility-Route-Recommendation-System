@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous">{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"><link rel="stylesheet" href="{{ url_for('static', filename='css/indoor.css') }}">{% endblock %}
 {% block content %}
 <main class="planner-layout" id="main-content">
   <aside class="planner" aria-labelledby="planner-title">
@@ -63,7 +63,7 @@
 
     <div class="indoor-view" id="indoor-view" role="region" aria-label="2D indoor floorplan viewer" hidden>
       <div id="indoor-map" class="indoor-canvas" tabindex="0"></div>
-      <div id="indoor-hover-card" class="indoor-hover-card" role="tooltip" hidden></div>
+      <div id="indoor-hover-card" class="indoor-hover-card" role="region" aria-label="Selected room details" hidden></div>
       <div class="indoor-floating-badge">
         <span class="campus-dot"></span>
         <div>

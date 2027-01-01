@@ -9,9 +9,7 @@ via building frames (Design Section 3.1), handles same-location shortcuts
 
 from __future__ import annotations
 
-import inspect
 import time
-from typing import Any
 
 from flask import Blueprint, current_app, jsonify, request
 
@@ -31,8 +29,12 @@ def recommend_route_endpoint():
     req = validate_route_request(payload)
 
     conn = get_db()
-    start_node = repository.resolve_location_to_node(conn, req["start"])
-    end_node = repository.resolve_location_to_node(conn, req["destination"])
+    start_node = repository.resolve_location_to_node(
+        conn, req["start"], profile=req["profile"]
+    )
+    end_node = repository.resolve_location_to_node(
+        conn, req["destination"], profile=req["profile"]
+    )
 
     if start_node is None:
         return (
@@ -81,7 +83,7 @@ def recommend_route_endpoint():
                     "expanded_nodes": 0,
                     "node_ids": [start_node["node_id"]],
                     "edge_ids": [],
-                    "geometry": {"type": "LineString", "coordinates": [point_lonlat]},
+                    "geometry": {"type": "Point", "coordinates": point_lonlat},
                     "leaflet_points": [point_latlon],
                     "explanation": "Start and destination are the same location.",
                     "warnings": [],
@@ -106,40 +108,28 @@ def recommend_route_endpoint():
             200,
         )
 
-    nodes = repository.list_nodes(conn)
-    edges = repository.list_edges(conn, include_blocked=True)
-    buildings = repository.list_buildings(conn)
+    nodes, edges, buildings = repository.get_graph_snapshot(
+        conn, current_app.config.get("DATABASE_PATH")
+    )
     pending_reports = repository.list_reports(conn, status="pending")
     stale_days = int(current_app.config.get("DATA_STALE_DAYS", 183))
     difficult_threshold = float(
         current_app.config.get("DIFFICULT_SEGMENT_THRESHOLD", 2.0)
     )
 
-    cognitive_fn = cognitive_route_engine.recommend_route
-    call_kwargs: dict[str, Any] = {
-        "nodes": nodes,
-        "edges": edges,
-        "buildings": buildings,
-        "start_node": start_node["node_id"],
-        "end_node": end_node["node_id"],
-        "profile": req["profile"],
-        "weather": req["weather"],
-        "query_time": req["query_time"],
-    }
-    sig = inspect.signature(cognitive_fn)
-    has_var_kw = any(
-        p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
+    result = cognitive_route_engine.recommend_route(
+        nodes=nodes,
+        edges=edges,
+        buildings=buildings,
+        start_node=start_node["node_id"],
+        end_node=end_node["node_id"],
+        profile=req["profile"],
+        weather=req["weather"],
+        query_time=req["query_time"],
+        stale_days=stale_days,
+        difficult_threshold=difficult_threshold,
+        pending_reports=pending_reports,
     )
-    if has_var_kw or "pending_reports" in sig.parameters:
-        call_kwargs["pending_reports"] = pending_reports
-    if has_var_kw or "stale_days" in sig.parameters:
-        call_kwargs["stale_days"] = stale_days
-    if has_var_kw or "difficult_threshold" in sig.parameters:
-        call_kwargs["difficult_threshold"] = difficult_threshold
-    if has_var_kw or "rain" in sig.parameters:
-        call_kwargs["rain"] = req["weather"] == "raining"
-
-    result = cognitive_fn(**call_kwargs)
     result.setdefault("start", req["start"])
     result.setdefault("destination", req["destination"])
     result.setdefault("rain", req["weather"] == "raining")

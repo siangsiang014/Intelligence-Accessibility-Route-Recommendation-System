@@ -114,14 +114,14 @@ INDOOR_BUILDINGS: dict[str, dict[str, Any]] = {
             {
                 "node_id": "N28A_ENT",
                 "level": 1,
-                "indoor_x": 758.0,
-                "indoor_y": 362.0,
+                "indoor_x": 673.0,
+                "indoor_y": 150.0,
             },
             {
                 "node_id": "N28A_L2",
                 "level": 2,
-                "indoor_x": 962.0,
-                "indoor_y": 252.0,
+                "indoor_x": 1003.0,
+                "indoor_y": 247.0,
             },
         ],
         "image_width": 1152,

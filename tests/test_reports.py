@@ -286,12 +286,13 @@ def test_invalid_report_state_transitions_return_409_and_preserve_edge_state(app
     finally:
         conn.close()
 
-    # 3. Resolve succeeds once; resolving or approving a resolved report fails with 409
+    # 3. Resolve succeeds once AND preserves the pre-existing survey block on E_RAMP_2!
     resolve = client.patch(
         f"/api/admin/reports/{report_id}",
         json={"action": "resolve", "admin_note": "Cleared"},
     )
     assert resolve.status_code == 200
+    assert resolve.get_json()["edge_is_blocked"] is True
     assert (
         client.patch(
             f"/api/admin/reports/{report_id}",
@@ -330,4 +331,117 @@ def test_report_and_admin_null_or_non_string_fields_rejected(client):
         json={"username": None, "password": None},
     )
     assert null_login.status_code == 400
+
+
+def test_profile_specific_barrier_report_keeps_pedestrian_open_and_restores_baseline(app, client):
+    """Approving an `uncut_kerb` report blocks wheelchair/stroller (R2/R4) without closing pedestrian routing."""
+    submit = client.post(
+        "/api/reports",
+        json={
+            "edge_id": "E_RAMP_1",
+            "location_label": "N28A Ramp Kerb",
+            "issue_type": "uncut_kerb",
+            "description": "Temporary kerb lip left uncut after repaving.",
+            "is_temporary": True,
+        },
+    )
+    assert submit.status_code == 201
+    report_id = submit.get_json()["report_id"]
+
+    _login_admin(client)
+    approve = client.patch(
+        f"/api/admin/reports/{report_id}",
+        json={"action": "approve", "admin_note": "Verified uncut kerb."},
+    )
+    assert approve.status_code == 200
+    assert approve.get_json()["edge_is_blocked"] is False
+
+    # Wheelchair is now blocked on E_RAMP_1 (R2) and E_STAIRS (R1)
+    wc = client.post(
+        "/api/route",
+        json={"start": "N28A", "destination": "J_RAMP", "profile": "wheelchair"},
+    ).get_json()
+    assert wc["reachable"] is False
+
+    # Regular pedestrian remains able to walk E_RAMP_1
+    ped = client.post(
+        "/api/route",
+        json={"start": "N28A", "destination": "J_RAMP", "profile": "pedestrian"},
+    ).get_json()
+    assert ped["reachable"] is True
+    assert ped["edge_ids"] == ["E_RAMP_1"]
+
+    # Resolving restores original `kerb='cut'` so wheelchair is reachable again
+    resolve = client.patch(
+        f"/api/admin/reports/{report_id}",
+        json={"action": "resolve", "admin_note": "Kerb ramp restored."},
+    )
+    assert resolve.status_code == 200
+    wc_after = client.post(
+        "/api/route",
+        json={"start": "N28A", "destination": "J_RAMP", "profile": "wheelchair"},
+    ).get_json()
+    assert wc_after["reachable"] is True
+
+
+def test_admin_csrf_and_rate_limiting_protections(app, client):
+    """Verify cross-origin/form CSRF is blocked (403) and brute-force/spam triggers 429."""
+    _login_admin(client)
+
+    # Cross-origin Origin header on mutating admin endpoint -> 403
+    cross_origin = client.post(
+        "/api/admin/logout",
+        headers={"Origin": "https://evil.example"},
+    )
+    assert cross_origin.status_code == 403
+    assert cross_origin.get_json()["error"] == "csrf_origin_mismatch"
+
+    # HTML form Content-Type on mutating admin endpoint -> 403
+    form_csrf = client.post(
+        "/api/admin/logout",
+        data={"x": "1"},
+        content_type="application/x-www-form-urlencoded",
+    )
+    assert form_csrf.status_code == 403
+    assert form_csrf.get_json()["error"] == "csrf_blocked"
+
+    assert client.post("/api/admin/logout").status_code == 200
+
+    # Brute-force login rate limit -> 429
+    app.config["ADMIN_LOGIN_RATE_LIMIT"] = 3
+    for _ in range(3):
+        r = client.post(
+            "/api/admin/login",
+            json={"username": "admin", "password": "wrong"},
+        )
+        assert r.status_code == 401
+    limited_login = client.post(
+        "/api/admin/login",
+        json={"username": "admin", "password": "wrong"},
+    )
+    assert limited_login.status_code == 429
+    assert limited_login.get_json()["error"] == "rate_limited"
+
+    # Report spam rate limit -> 429
+    app.config["REPORT_SUBMIT_RATE_LIMIT"] = 2
+    for i in range(2):
+        ok = client.post(
+            "/api/reports",
+            json={
+                "location_label": "N28",
+                "issue_type": "other",
+                "description": f"Valid barrier report #{i}",
+            },
+        )
+        assert ok.status_code == 201
+    limited_rep = client.post(
+        "/api/reports",
+        json={
+            "location_label": "N28",
+            "issue_type": "other",
+            "description": "Spam barrier report over limit",
+        },
+    )
+    assert limited_rep.status_code == 429
+
 

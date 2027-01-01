@@ -140,6 +140,8 @@ def test_same_start_and_destination_returns_immediately(client):
     assert body["distance_m"] == 0.0
     assert body["edge_ids"] == []
     assert body["node_ids"] == ["N28A_ENT"]
+    assert body["geometry"]["type"] == "Point"
+    assert body["geometry"]["coordinates"] == [103.637297, 1.564727]
 
 
 def test_wheelchair_unreachable_returns_barriers_and_nearest_reachable_node(client):
@@ -512,4 +514,71 @@ def test_difficult_threshold_forwarded_and_error_content_negotiation(app, client
     html_404 = client.get("/unknown-page", headers={"Accept": "text/html"})
     assert html_404.status_code == 404
     assert not html_404.is_json
+
+
+def test_building_frame_prefers_step_free_entrance_for_wheelchair_and_stroller(app, client):
+    """Wheelchair and stroller resolve building IDs to step_free_entrance_ids over stepped main entrances."""
+    recent = _recent_date(3)
+    conn = connect_db(app.config["DATABASE_PATH"])
+    try:
+        repository.upsert_node(
+            conn,
+            {
+                "node_id": "N28_STAIRS_MAIN",
+                "name": "N28 Stepped Front Door",
+                "node_type": "entrance",
+                "building_id": "N28",
+                "level": 1,
+                "lat": 1.563950,
+                "lon": 103.638050,
+                "source": "field_survey",
+                "observed_date": recent,
+                "verification_status": "verified",
+            },
+        )
+        b = repository.get_building(conn, "N28")
+        assert b is not None
+        b["entrance_node_ids"] = "N28_STAIRS_MAIN;N28_ENT"
+        b["step_free_entrance_ids"] = "N28_ENT"
+        repository.upsert_building(conn, b)
+        conn.commit()
+    finally:
+        conn.close()
+
+    wc = client.post(
+        "/api/route",
+        json={"start": "N28", "destination": "N28", "profile": "wheelchair"},
+    ).get_json()
+    assert wc["node_ids"] == ["N28_ENT"]
+
+    stroller = client.post(
+        "/api/route",
+        json={"start": "N28", "destination": "N28", "profile": "stroller"},
+    ).get_json()
+    assert stroller["node_ids"] == ["N28_ENT"]
+
+    ped = client.post(
+        "/api/route",
+        json={"start": "N28", "destination": "N28", "profile": "pedestrian"},
+    ).get_json()
+    assert ped["node_ids"] == ["N28_STAIRS_MAIN"]
+
+
+def test_fresh_non_testing_db_auto_seeds_sample_graph(tmp_path):
+    """A fresh non-testing database automatically loads sample_graph.json so new clones work."""
+    from app import create_app
+
+    fresh_db = tmp_path / "fresh_dev.db"
+    dev_app = create_app(
+        {
+            "TESTING": False,
+            "AUTO_SEED_SAMPLE_GRAPH": True,
+            "DATABASE_PATH": str(fresh_db),
+            "SECRET_KEY": "dev-test-secret",
+        }
+    )
+    locs = dev_app.test_client().get("/api/locations").get_json()["locations"]
+    assert len(locs) >= 2
+    assert any(loc["node_id"] == "N28_ENT" for loc in locs)
+
 

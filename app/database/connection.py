@@ -54,6 +54,9 @@ _COLUMN_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
         ("slippery_when_wet", "TEXT NOT NULL DEFAULT 'unknown'"),
         ("waypoints_json", "TEXT"),
     ],
+    "reports": [
+        ("edge_snapshot_json", "TEXT"),
+    ],
 }
 
 
@@ -96,11 +99,29 @@ def ensure_default_admin(
         conn.commit()
 
 
+def _maybe_seed_default_sample_graph(conn: sqlite3.Connection) -> None:
+    """Populate an empty development database with `sample_graph.json` so fresh clones work."""
+    row = conn.execute("SELECT COUNT(*) AS cnt FROM nodes").fetchone()
+    if row is not None and int(row["cnt"]) > 0:
+        return
+    sample_path = SCHEMA_PATH.parent.parent.parent / "data" / "sample" / "sample_graph.json"
+    if not sample_path.exists():
+        return
+    try:
+        from scripts.init_database import import_sample_json
+
+        import_sample_json(conn, sample_path)
+    except Exception:
+        # Never block app startup if optional sample seeding cannot run.
+        return
+
+
 def init_db(
     db_path: str | Path | None = None,
     *,
     admin_username: str | None = None,
     admin_password: str | None = None,
+    auto_seed_sample: bool | None = None,
 ) -> None:
     """Initialize database schema and ensure a default admin exists."""
     target_path = db_path or current_app.config["DATABASE_PATH"]
@@ -114,6 +135,14 @@ def init_db(
         if admin_password is not None
         else current_app.config.get("ADMIN_PASSWORD", "admin123")
     )
+    should_seed = (
+        auto_seed_sample
+        if auto_seed_sample is not None
+        else (
+            bool(current_app.config.get("AUTO_SEED_SAMPLE_GRAPH", False))
+            and not bool(current_app.config.get("TESTING", False))
+        )
+    )
 
     if str(target_path) == ":memory:":
         conn = get_db()
@@ -125,5 +154,7 @@ def init_db(
     try:
         apply_schema(conn)
         ensure_default_admin(conn, username, password)
+        if should_seed:
+            _maybe_seed_default_sample_graph(conn)
     finally:
         conn.close()

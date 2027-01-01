@@ -33,7 +33,7 @@ def test_indoor_catalog_anchors_shared_entrances_before_survey(client):
 
     expected_entrances = {
         "N28": ("N28_ENT", (1344, 756), (1015.0, 355.0)),
-        "N28A": ("N28A_ENT", (1152, 864), (758.0, 362.0)),
+        "N28A": ("N28A_ENT", (1152, 864), (673.0, 150.0)),
     }
     locs_by_id = {
         loc["node_id"]: loc for loc in client.get("/api/locations").get_json()["locations"]
@@ -605,4 +605,33 @@ def test_n28a_surveyed_poi_directory_api_and_main_viewer_shell(client):
     # Temporary data-collection survey tools are excluded from the production app
     for removed_route in ("/survey", "/osm-survey", "/indoor-survey", "/n28a-survey"):
         assert client.get(removed_route).status_code == 404
+
+
+def test_indoor_anchors_match_poi_directory_and_css_stays_scoped(client):
+    """Ensure N28A anchors match surveyed POI coords and indoor.css does not pollute outdoor labels or non-map pages."""
+    from pathlib import Path
+
+    cat = client.get("/api/indoor/buildings").get_json()
+    n28a_cat = next(b for b in cat["buildings"] if b["building_id"] == "N28A")
+    aras1_nodes = {
+        n["node_id"]: (n["indoor_x"], n["indoor_y"])
+        for n in next(f for f in n28a_cat["floors"] if f["level"] == 1)["nodes"]
+    }
+    poi_nodes = {
+        n["node_id"]: (float(n["indoor_x"]), float(n["indoor_y"]))
+        for n in client.get("/api/indoor/poi/N28A").get_json()["nodes"]
+    }
+    assert aras1_nodes["N28A_ENT"] == poi_nodes["N28A_ENT"] == (673.0, 150.0)
+    assert poi_nodes["N28A_L2"] == (1003.0, 247.0)
+
+    # indoor.css is loaded on '/' but NOT on '/report' or '/admin/login'
+    assert "css/indoor.css" in client.get("/").get_data(as_text=True)
+    assert "css/indoor.css" not in client.get("/report").get_data(as_text=True)
+    assert "css/indoor.css" not in client.get("/admin/login").get_data(as_text=True)
+
+    # indoor.css must not globally hide outdoor `.place-marker-content span`
+    css_path = Path(__file__).resolve().parent.parent / "app" / "static" / "css" / "indoor.css"
+    css_text = css_path.read_text(encoding="utf-8")
+    assert ".place-marker-content span" not in css_text
+
 
