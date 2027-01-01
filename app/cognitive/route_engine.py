@@ -31,7 +31,7 @@ from app.cognitive.explanation import (
     is_step_free,
 )
 from app.cognitive.fuzzy_engine import difficulty_factor
-from app.cognitive.rule_engine import check_edge, filter_edges
+from app.cognitive.rule_engine import REASON_DISPUTED, check_edge, filter_edges
 
 #: Engine identifier reported in the API response.
 ENGINE_NAME = "cognitive_astar"
@@ -40,11 +40,14 @@ ENGINE_NAME = "cognitive_astar"
 DIFFICULT_SEGMENT_THRESHOLD = 2.0
 
 #: Blocking reason code -> Design report Table 3.2 rule id (profile-independent).
+#: "DATA" is the data-trust rule, which has no R number in the report.
 _RULE_BY_REASON: dict[str, str] = {
     "edge_blocked": "R5",
     "facility_out_of_service": "R6",
     "outside_operating_hours": "R6",
     "width_too_narrow": "R7",
+    "slope_too_steep": "R8",
+    REASON_DISPUTED: "DATA",
 }
 
 
@@ -77,6 +80,22 @@ def _baseline_adjacency(
     for edge in edges:
         if edge.get("is_blocked") or not edge.get("in_service", 1):
             continue
+        adjacency.setdefault(edge["from_node"], []).append(
+            (edge, float(edge["distance_m"]))
+        )
+    return adjacency
+
+
+def _diagnostic_adjacency(
+    edges: list[dict[str, Any]],
+) -> dict[str, list[tuple[dict[str, Any], float]]]:
+    """Distance-only adjacency over ALL edges, closed ones included.
+
+    Only for naming the barriers of an unreachable destination; a path
+    found on it must never be returned as a route.
+    """
+    adjacency: dict[str, list[tuple[dict[str, Any], float]]] = {}
+    for edge in edges:
         adjacency.setdefault(edge["from_node"], []).append(
             (edge, float(edge["distance_m"]))
         )
@@ -395,13 +414,18 @@ def _unreachable_response(
     edges: list[dict[str, Any]],
 ) -> dict[str, Any]:
     """Assemble the no-feasible-route response dict (rules never relaxed)."""
-    # Barriers on the distance-only shortest path, for diagnosis.
-    baseline_adj = _baseline_adjacency(edges)
-    baseline = dijkstra(nodes_by_id, baseline_adj, start_node, end_node)
+    # Barriers on the distance-only shortest path, for diagnosis only. When
+    # closed edges cut off the destination there is no baseline path, so
+    # search again with the closed edges included to find those barriers.
+    diagnosis = dijkstra(
+        nodes_by_id, _baseline_adjacency(edges), start_node, end_node
+    ) or dijkstra(
+        nodes_by_id, _diagnostic_adjacency(edges), start_node, end_node
+    )
 
     blocking_barriers: list[dict[str, str]] = []
-    if baseline is not None:
-        for e in baseline.edges:
+    if diagnosis is not None:
+        for e in diagnosis.edges:
             allowed, reason = check_edge(e, profile, query_time)
             if not allowed and reason:
                 blocking_barriers.append(

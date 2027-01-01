@@ -20,9 +20,10 @@ Section 3.3): exposure = 0 when clear; when raining,
 max(1 - cover_level, 0.5 if slippery_when_wet) with cover_level
 none=0, partial=0.5, full=1. There is no post-inference multiplier.
 
-Per Section 3.4, each (profile, weather) combination's control system is
-built once and cached; per-edge factors are additionally memoised in a
-factor table keyed by the crisp input tuple.
+Each profile's control system is built once and cached. Weather only
+changes the exposure input, not how the system is built, so both weather
+states share it. Per Section 3.4, per-edge factors are additionally
+memoised in a factor table keyed by profile, weather and crisp inputs.
 """
 
 from __future__ import annotations
@@ -46,7 +47,7 @@ MAX_FACTOR = 3.0
 #: Cautious width assumed when width_m is None (report default: adequate).
 DEFAULT_WIDTH_M = 1.2
 
-#: Cautious step count assumed when stair_count is None on a stairs edge.
+#: Cautious step count assumed when stairs == "yes" but stair_count is None.
 DEFAULT_STEP_COUNT = 12.0
 
 
@@ -54,19 +55,17 @@ class FuzzyInferenceError(RuntimeError):
     """Raised when Mamdani inference produces no output (no rule fired)."""
 
 
-# Cache of (profile_id, weather) -> ControlSystem, built on first use.
-_CONTROL_SYSTEMS: dict[tuple[str, str], ctrl.ControlSystem] = {}
+# Cache of profile_id -> ControlSystem, built on first use.
+_CONTROL_SYSTEMS: dict[str, ctrl.ControlSystem] = {}
 
-# Memoised factor table: (profile_id, slope, width, surface, exposure,
-# steps) -> factor. Precomputed per profile+weather per Section 3.4.
+# Memoised factor table: (profile_id, weather, (slope, width, surface,
+# exposure, steps)) -> factor, per profile and weather as in Section 3.4.
 _FACTOR_TABLE: dict[tuple[Any, ...], float] = {}
 
 
-def _get_control_system(
-    profile: MobilityProfile, weather: str
-) -> ctrl.ControlSystem:
-    """Return the cached Mamdani control system for (profile, weather)."""
-    key = (profile.profile_id, weather)
+def _get_control_system(profile: MobilityProfile) -> ctrl.ControlSystem:
+    """Return the cached Mamdani control system for the profile."""
+    key = profile.profile_id
     if key not in _CONTROL_SYSTEMS:
         fp = profile.fuzzy_params
         variables = build_variables(
@@ -104,13 +103,17 @@ def _edge_crisp_inputs(
     steps = None
     if profile.has_steps_input:
         count = edge.get("stair_count")
-        steps = float(count) if count is not None else 0.0
+        if count is not None:
+            steps = float(count)
+        elif edge.get("stairs") == "yes":
+            steps = DEFAULT_STEP_COUNT
+        else:
+            steps = 0.0
     return slope, width, surface, exposure, steps
 
 
 def _mamdani_difficulty(
     profile: MobilityProfile,
-    weather: str,
     slope_deg: float,
     width_m: float,
     surface: float,
@@ -122,7 +125,7 @@ def _mamdani_difficulty(
     Raises:
         FuzzyInferenceError: If no rule fires or the output is empty.
     """
-    sim = ctrl.ControlSystemSimulation(_get_control_system(profile, weather))
+    sim = ctrl.ControlSystemSimulation(_get_control_system(profile))
     # Clamp crisp inputs strictly inside the shared universes so the edge
     # terms (whose shoulders end at the universe bounds) always keep a
     # nonzero membership — e.g. width 3.0 sits exactly on the "adequate"
@@ -186,9 +189,7 @@ def difficulty_factor(
         return _FACTOR_TABLE[key]
 
     slope, width, surface, exposure, steps = inputs
-    raw = _mamdani_difficulty(
-        profile, weather, slope, width, surface, exposure, steps
-    )
+    raw = _mamdani_difficulty(profile, slope, width, surface, exposure, steps)
     factor = round(_clamp(raw), 4)
     _FACTOR_TABLE[key] = factor
     return factor

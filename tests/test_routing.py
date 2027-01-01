@@ -9,11 +9,14 @@ should be read as a calibration finding, not forced to green.
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 
 from app import create_app
+from app.cognitive.explanation import DEFAULT_STALE_DAYS, is_stale
+from app.cognitive.route_engine import recommend_route
 from app.config import TestConfig
 from app.database.connection import apply_schema, connect_db
 from scripts.init_database import import_sample_json
@@ -281,3 +284,122 @@ def test_pending_lift_report_promotes_backup_first(lift_client):
     assert alt["uses_lift"] is True
     assert alt["edge_ids"] == ["L_LIFT", "C_WALK"]
     assert any("pending" in w.lower() and "L_LIFT" in w for w in body["warnings"])
+
+
+# ---------------------------------------------------------------------------
+# Issue #9: direct recommend_route checks on a small line graph A - B - C.
+# ---------------------------------------------------------------------------
+
+def _node(node_id: str, index: int, building_id: str | None = None) -> dict:
+    return {
+        "node_id": node_id,
+        "name": node_id,
+        "building_id": building_id,
+        "lat": 1.5600 + index * 0.0001,
+        "lon": 103.6380,
+    }
+
+
+def _edge(edge_id: str, from_node: str, to_node: str, **overrides) -> dict:
+    edge = {
+        "edge_id": edge_id,
+        "from_node": from_node,
+        "to_node": to_node,
+        "edge_type": "walkway",
+        "distance_m": 20.0,
+        "stairs": "no",
+        "stair_count": 0,
+        "slope_deg": 1.0,
+        "width_m": 2.0,
+        "surface": "smooth_paved",
+        "kerb": "none",
+        "covered": "yes",
+        "slippery_when_wet": "no",
+        "in_service": 1,
+        "is_blocked": 0,
+        "open_hours": None,
+        "verification_status": "verified",
+        "observed_date": date.today().isoformat(),
+    }
+    edge.update(overrides)
+    return edge
+
+
+def _recommend(edges: list[dict], profile: str = "pedestrian", **kwargs) -> dict:
+    nodes = kwargs.pop("nodes", None) or [_node("A", 0), _node("B", 1), _node("C", 2)]
+    return recommend_route(
+        nodes=nodes, edges=edges, start_node="A", end_node="C", profile=profile, **kwargs
+    )
+
+
+def test_disputed_edge_with_missing_data_keeps_every_warning():
+    edges = [
+        _edge("E1", "A", "B"),
+        _edge(
+            "E2", "B", "C", verification_status="disputed",
+            stairs="unknown", stair_count=None, slope_deg=None,
+        ),
+    ]
+    body = _recommend(edges)
+    assert body["edge_ids"] == ["E1", "E2"]
+    for text in ("disputed", "unknown stair status", "incomplete"):
+        assert any(text in w and "E2" in w for w in body["warnings"]), text
+
+    blocked = _recommend(edges, "wheelchair")
+    assert blocked["reachable"] is False
+    assert blocked["blocking_barriers"] == [
+        {"edge_id": "E2", "rule": "DATA", "reason": "disputed_data"}
+    ]
+
+
+def test_steep_slope_barrier_reports_rule_r8():
+    body = _recommend(
+        [_edge("E1", "A", "B"), _edge("E2", "B", "C", slope_deg=9.0)], "wheelchair"
+    )
+    assert body["blocking_barriers"] == [
+        {"edge_id": "E2", "rule": "R8", "reason": "slope_too_steep"}
+    ]
+
+
+@pytest.mark.parametrize(
+    ("overrides", "barrier"),
+    [
+        ({"is_blocked": 1}, {"edge_id": "E2", "rule": "R5", "reason": "edge_blocked"}),
+        (
+            {"edge_type": "lift", "in_service": 0},
+            {"edge_id": "E2", "rule": "R6", "reason": "facility_out_of_service"},
+        ),
+    ],
+)
+def test_closed_edge_that_cuts_off_destination_is_a_barrier(overrides, barrier):
+    body = _recommend([_edge("E1", "A", "B"), _edge("E2", "B", "C", **overrides)])
+    assert body["reachable"] is False
+    assert body["blocking_barriers"] == [barrier]
+    # The diagnostic path is never offered as a route.
+    assert "edge_ids" not in body
+    assert "node_ids" not in body
+
+
+def test_barriers_use_normal_baseline_when_one_exists():
+    # The blocked shortcut must not replace the open but too narrow baseline.
+    edges = [
+        _edge("SHORT", "A", "C", is_blocked=1, distance_m=25.0),
+        _edge("E1", "A", "B"),
+        _edge("E2", "B", "C", width_m=0.5),
+    ]
+    body = _recommend(edges, "wheelchair")
+    assert [b["edge_id"] for b in body["blocking_barriers"]] == ["E2"]
+
+
+def test_no_barriers_when_graph_is_disconnected():
+    body = _recommend([_edge("E1", "A", "B")])
+    assert body["reachable"] is False
+    assert body["blocking_barriers"] == []
+
+
+def test_default_stale_days_matches_backend_setting():
+    assert DEFAULT_STALE_DAYS == 183
+    at_limit = (date.today() - timedelta(days=183)).isoformat()
+    past_limit = (date.today() - timedelta(days=184)).isoformat()
+    assert is_stale({"observed_date": at_limit}) is False
+    assert is_stale({"observed_date": past_limit}) is True

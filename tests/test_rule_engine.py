@@ -236,6 +236,45 @@ def test_disputed_edges_allowed_with_warning_for_other_profiles():
         )
 
 
+@pytest.mark.parametrize(
+    "missing",
+    [
+        {"stairs": "unknown", "stair_count": None},
+        {"slope_deg": None},
+        {"stairs": "unknown", "stair_count": None, "slope_deg": None},
+    ],
+)
+def test_disputed_edge_with_missing_data_is_blocked_for_wheelchair_only(missing):
+    # Issue #9: the missing-data returns must not hide the disputed check.
+    edge = _edge(verification_status="disputed", **missing)
+    assert rule_engine.check_edge(edge, "wheelchair", "12:00") == (
+        False,
+        "disputed_data",
+    )
+    for profile in ("crutch", "stroller", "pedestrian"):
+        assert rule_engine.check_edge(edge, profile, "12:00") == (
+            True,
+            "disputed_data",
+        )
+
+
+@pytest.mark.parametrize(
+    ("overrides", "reason"),
+    [
+        ({"stairs": "yes", "stair_count": 4}, "stairs_excluded"),  # R1
+        ({"kerb": "uncut"}, "uncut_kerb_excluded"),  # R2
+        ({"is_blocked": 1}, "edge_blocked"),  # R5
+        ({"in_service": 0}, "facility_out_of_service"),  # R6
+        ({"open_hours": "07:00-08:00"}, "outside_operating_hours"),  # R6
+        ({"width_m": 0.5}, "width_too_narrow"),  # R7
+        ({"slope_deg": 9.0}, "slope_too_steep"),  # R8
+    ],
+)
+def test_hard_rules_keep_priority_over_disputed_data(overrides, reason):
+    edge = _edge(verification_status="disputed", **overrides)
+    assert rule_engine.check_edge(edge, "wheelchair", "12:00") == (False, reason)
+
+
 # ---------------------------------------------------------------------------
 # String-comparison contract and rule order
 # ---------------------------------------------------------------------------

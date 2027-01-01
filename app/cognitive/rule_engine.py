@@ -13,8 +13,14 @@ R7  wheelchair width < 0.815 m          -> "width_too_narrow"
 R8  wheelchair slope > 8 deg            -> "slope_too_steep"
     wheelchair disputed data            -> "disputed_data"
 
-Edges that pass but carry unknown-stairs or disputed data remain usable
-and return a warning code instead of a blocking code.
+The disputed check runs after R1-R8 but before the missing-data returns,
+so an unknown value can never hide disputed data.
+
+Edges that pass but carry disputed data, unknown stairs or an unknown
+slope remain usable and return a warning code instead of a blocking code.
+Only the first applicable code is returned; the route-level warnings are
+built from the edge attributes in ``explanation.build_warnings``, so every
+applicable warning still reaches the user.
 
 All attribute comparisons are string comparisons against the database
 enumerations in app/database/schema.sql; slope_deg and width_m may be
@@ -89,8 +95,10 @@ def check_edge(
     Returns:
         (allowed, reason):
           * (True, None) — usable, no data caveat;
-          * (True, "unknown_stairs") — usable, stairs unknown (non-wheelchair);
-          * (True, "disputed_data") — usable, verification disputed;
+          * (True, "disputed_data") — usable, verification disputed
+            (non-wheelchair);
+          * (True, "unknown_stairs") — usable, stairs unknown;
+          * (True, "unknown_slope") — usable, slope missing;
           * (False, reason) — excluded, blocking reason code.
     """
     if not isinstance(profile, MobilityProfile):
@@ -137,15 +145,14 @@ def check_edge(
     ):
         return False, "slope_too_steep"
 
-    # Data trust: unknown stairs warn; disputed data blocked for wheelchair
+    # Data trust: disputed data is blocked for wheelchair and must be checked
+    # before the missing-data warnings, which would otherwise return first.
+    if edge.get("verification_status") == "disputed":
+        return profile.allow_disputed, REASON_DISPUTED
     if stairs == "unknown":
         return True, "unknown_stairs"
     if slope is None:
         return True, "unknown_slope"
-    if edge.get("verification_status") == "disputed":
-        if not profile.allow_disputed:
-            return False, REASON_DISPUTED
-        return True, REASON_DISPUTED
 
     return True, None
 
