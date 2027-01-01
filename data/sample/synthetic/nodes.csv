@@ -1,0 +1,13 @@
+node_id,name,node_type,building_id,level,lat,lon,indoor_x,indoor_y,source,osm_ref,observed_date,verification_status,notes
+OUT_J01,Junction 1,junction,,0,1.5600000,103.6380000,,,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+OUT_J02,Junction 2,junction,,0,1.5600000,103.6388088,,,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+OUT_J03,Junction 3,junction,,0,1.5600000,103.6396176,,,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+OUT_J04,Junction 4,junction,,0,1.5607186,103.6388088,,,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+OUT_J05,Junction 5,junction,,0,1.5607186,103.6380000,,,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+N28A_ENT,N28A main entrance,entrance,N28A,0,1.5608983,103.6377304,,,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+N28_ENT,N28 entrance,entrance,N28,0,1.5596407,103.6380000,,,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+N24_ENT,N24 entrance 1,entrance,N24,0,1.5597305,103.6397973,,,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+N24_ENT_2,N24 entrance 2,entrance,N24,0,1.5603593,103.6397973,,,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+OSMAN_ENT,Nasi Kandar Osman entrance,entrance,OSMAN,0,1.5609881,103.6388088,,,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+UTM_DIGITAL_ENT,UTM Digital entrance,entrance,UTM_DIGITAL,0,1.5595508,103.6388088,,,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate
+ANNEX_ENT,Annex entrance,entrance,ANNEX,0,1.5610780,103.6393480,,,synthetic,,2026-11-20,verified,SYNTHETIC placeholder coordinate

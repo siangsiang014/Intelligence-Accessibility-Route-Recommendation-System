@@ -1,0 +1,5 @@
+{
+  "time": "10:00",
+  "test_pairs": [["N28", "OSMAN"], ["N28A", "UTM_DIGITAL"], ["N24", "N28A"], ["UTM_DIGITAL", "OSMAN"], ["N28", "N24"]],
+  "calibration_pairs": [["OSMAN", "N24"], ["N28A", "N28"], ["N24", "UTM_DIGITAL"]]
+}

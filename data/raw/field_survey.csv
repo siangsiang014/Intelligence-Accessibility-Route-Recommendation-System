@@ -1,1 +1,1 @@
-# Placeholder only: agree on survey columns before entering observations.
+# Superseded: survey tables go in data/raw/survey/outdoor and data/raw/survey/indoor. See data/schemas/SURVEY_PROTOCOL.md.

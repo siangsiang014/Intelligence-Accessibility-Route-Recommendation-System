@@ -1,0 +1,49 @@
+{
+  "status": "ALIGNED with app/cognitive/mobility_profiles.py and rule_engine.py. Counting rules still need team sign-off (Member 1) before the final benchmark.",
+  "version": "1.0.0",
+  "notes": [
+    "A barrier is counted once per segment (edge) traversed, per barrier type that applies to that edge for the user's profile.",
+    "Unknown attribute values are NOT barriers and NOT treated as accessible: they are reported separately as unknown_attribute_edges.",
+    "barrier thresholds: max_slope_deg = slope_b (very difficult) and min_width_m = width_w (narrow) of design report Table 3.3, as coded in app/cognitive/mobility_profiles.py.",
+    "hard limits: design report Table 3.2, rules R1-R8, plus the disputed-data rule for wheelchair. R7 0.815 m is ADA 2010 403.5.1. tests/test_evaluation_engine.py fails if these numbers drift from the engine.",
+    "R5 and R6 (blocked, out of service, outside opening hours) apply to every profile and are not listed per profile.",
+    "uncut_kerb for crutch, rough_surfaces and obstacle are evaluation choices of Member 4: the engine has no matching hard rule, and obstacles is not an engine input at all.",
+    "uncovered_in_rain counts an edge with covered=no only when the query weather is raining. covered=partial is not counted."
+  ],
+  "barrier_types": {
+    "stairs": "edge.stairs == yes or edge.stair_count > 0",
+    "uncut_kerb": "edge.kerb == uncut",
+    "steep_slope": "edge.slope_deg > max_slope_deg",
+    "narrow": "edge.width_m < min_width_m",
+    "rough_surface": "edge.surface in rough_surfaces",
+    "obstacle": "edge.obstacles is not blank and not 'none'",
+    "closed": "query time is outside edge.open_hours",
+    "uncovered_in_rain": "weather == raining and edge.covered == no"
+  },
+  "profiles": {
+    "wheelchair": {
+      "stairs": true, "uncut_kerb": true, "max_slope_deg": 5.0, "min_width_m": 0.9,
+      "rough_surfaces": ["rough_paved", "gravel", "grass", "dirt"],
+      "obstacle": true, "uncovered_in_rain": true,
+      "hard": {"stairs": true, "uncut_kerb": true, "max_slope_deg": 8.0, "min_width_m": 0.815, "disputed": true}
+    },
+    "crutch": {
+      "stairs": true, "uncut_kerb": true, "max_slope_deg": 8.0, "min_width_m": 0.8,
+      "rough_surfaces": ["gravel", "grass", "dirt"],
+      "obstacle": true, "uncovered_in_rain": true,
+      "hard": {"stairs": false, "uncut_kerb": false, "max_slope_deg": null, "min_width_m": null, "disputed": false}
+    },
+    "stroller": {
+      "stairs": true, "uncut_kerb": true, "max_slope_deg": 8.0, "min_width_m": 0.7,
+      "rough_surfaces": ["gravel", "grass", "dirt"],
+      "obstacle": true, "uncovered_in_rain": true,
+      "hard": {"stairs": true, "uncut_kerb": true, "max_slope_deg": null, "min_width_m": null, "disputed": false}
+    },
+    "pedestrian": {
+      "stairs": false, "uncut_kerb": false, "max_slope_deg": 15.0, "min_width_m": 0.5,
+      "rough_surfaces": [],
+      "obstacle": true, "uncovered_in_rain": true,
+      "hard": {"stairs": false, "uncut_kerb": false, "max_slope_deg": null, "min_width_m": null, "disputed": false}
+    }
+  }
+}

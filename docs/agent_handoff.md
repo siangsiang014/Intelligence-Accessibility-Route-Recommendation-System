@@ -384,3 +384,69 @@ uncommitted. Tell the user to ask Codex to review the resulting working-tree dif
   - `node --check` on all `app/static/js/*.js`: passed with 0 errors.
   - `pytest -v`: **104 passed** (including 5 new backend & indoor regression tests).
   - Verified zero CJK characters across all modified/new repository files and left all changes unstaged and uncommitted per `AGENTS.md`.
+
+### Claude Code - 1 January 2027 - Member 4 Data Contract v1.0 and Three-Way Benchmark
+
+- Task: finish the Member 4 tooling on `feature/data-evaluation` (user request), covering issue #6, Phase 1, the barrier-definition part of Phase 2 and the Phase 4 tooling of `docs/field_survey_plan.md`. `origin/main` was merged into the branch first.
+- Affected files:
+  - Moved: `data/samples/synthetic/` -> `data/sample/synthetic/`, `doc/evaluation/` -> `docs/evaluation/`, `evaluation/sus/` -> `evaluation/usability/`.
+  - New: `scripts/merge_survey.py`, `scripts/iars_app.py`, `evaluation/adapters/iars_adapter.py`, `tests/test_evaluation_engine.py`.
+  - Modified: `data/schemas/*` (contract v1.0.0), the Member 4 scripts, `evaluation/weighted_baseline.py`, `evaluation/barrier_definition.json`, `evaluation/PROTOCOL.md`, synthetic data and queries, `tests/unit/test_data_pipeline.py`, `README.md` (tree only), `data/README.md`, `docs/data_dictionary.md`, `docs/ai_use_statement.md`, `docs/contribution_log.md`, `.gitignore`, and one path in the `scripts/init_database.py` docstring.
+  - Scaffold placeholders kept as pointers to their replacements: `scripts/import_osm.py`, `scripts/preprocess_data.py`, `evaluation/benchmark.py`, `evaluation/metrics.py`, `evaluation/test_cases.csv`, `data/raw/field_survey.csv`.
+- Decisions:
+  - Barrier thresholds are Table 3.3 `slope_b` / `width_w` and hard limits are Table 3.2, both read from `mobility_profiles.py`; a test fails if they drift apart. Counting uncut kerbs for crutch, rough surfaces and obstacles is an evaluation choice that still needs Member 1's agreement.
+  - The weighted baseline uses the same hard rules, inputs, defaults and A* as the engine with equal linear weights, fixed before any real run.
+  - Indoor input to `merge_survey.py` is optional because the team chose an interactive floorplan without indoor routing.
+  - `prepare_graph.py` now writes `nodes.geojson` and `edges.geojson` (scaffold names) instead of `campus_graph.geojson`.
+- Checks and results: 
+  - Full `pytest` suite at 00:48 local time: 141 passed, 1 failed. The failure is the clock-dependent test listed below; it also failed before these changes and passes with the clock set to 12:00.
+  - `tests/unit/test_data_pipeline.py`: 36 passed with the standard library only. `tests/test_evaluation_engine.py`: 7 passed, including a hard-rule grid compared with `rule_engine.check_edge`.
+  - Synthetic graph through merge -> validate -> prepare -> `init_database.py` (temporary database) -> `POST /api/route`: works.
+  - `run_benchmark.py` with the real engine and the weighted baseline on synthetic data: runs end to end, 0 hard-rule violations. Labelled NOT EVIDENCE.
+  - `osm_to_candidates.py` on the raw OSM export from `feature/osm-candidates`: 115 nodes, 104 edges; it still needs human completion (building entrances, all accessibility attributes).
+  - `python -m compileall` (the current CI check): passed.
+- Findings for other members (not changed here):
+  - Member 1, `app/cognitive/rule_engine.py` `check_edge`: the unknown-stairs and unknown-slope returns come before the disputed-data check, so a wheelchair route may use a `disputed` edge when its stairs or slope is unknown. The disputed check should run first.
+  - Member 1, `app/cognitive/route_engine.py` `_RULE_BY_REASON`: `slope_too_steep` -> `R8` is still missing (already listed in Phase 2).
+  - Member 2, `tests/test_api.py` `test_difficult_threshold_forwarded_and_error_content_negotiation`: sends no `query_time`, so it fails when the suite runs outside the test lift's opening hours. Pass a fixed `query_time`.
+- Limitations: no surveyed outdoor graph and no SUS responses exist yet, so there are no reportable evaluation results. Synthetic benchmark numbers are not evidence.
+- Next steps: field survey (issue #3) into `data/raw/survey/outdoor/`, then the commands in `scripts/USAGE.md`; agree `barrier_definition.json` and the reading of criterion 4 before the final run; SUS sessions. All changes left unstaged and uncommitted for the user.
+
+### Claude Code - 1 January 2027 - Member 4 Evaluation Aligned with the Design Report
+
+- Task: fix input-checking bugs and add the metrics, failure cases and usability forms of design report draft v0.2 (user request), on `feature/data-evaluation` (PR #8).
+- Affected files:
+  - New: `scripts/iars_design.py`, `scripts/run_failure_cases.py`, `scripts/run_sensitivity.py`, `evaluation/queries/pairs_template.json`, `evaluation/queries/pairs_synthetic.json`, `docs/evaluation/PARTICIPANT_INFORMATION.md`, `docs/evaluation/CONSENT_FORM.md`, `docs/evaluation/TASK_SCRIPT.md`.
+  - Modified: `scripts/iars_data.py`, `generate_queries.py`, `run_benchmark.py`, `score_sus.py`, `validate_data.py`, `USAGE.md`, `data/schemas/fields.json` (adds `design_attributes`), `evaluation/PROTOCOL.md`, the SUS template and questionnaire, both Member 4 test files, `docs/ai_use_statement.md`, `docs/contribution_log.md`.
+- Fixed: NaN/infinite numbers, `stairs=yes` with 0 steps, empty tables, non-UTF-8 files, semicolon files, extra cells and blank Excel rows in the survey CSVs; decimal answers and repeated participant ids in the SUS file.
+- Decisions:
+  - The design report criteria (Table 3) come first in `summary.md`; the proposal criteria and the independent barrier count stay as a second view, because the design report's barrier uses the engine's own fuzzy score.
+  - The final query set is 5 chosen pairs x 4 profiles x 2 weather states. Test pairs and calibration pairs may not overlap.
+- Checks and results:
+  - Full `pytest`: 150 passed, 1 failed at 02:04 local time. The failure is the clock-dependent Member 2 test already listed; all of `tests/test_api.py` passes with the clock at 12:00.
+  - `run_failure_cases.py` on synthetic data: E2, E4, E6, E7, E8 pass; E1 and E3 fail (below); E5 is a manual browser check.
+  - `run_benchmark.py` and `run_sensitivity.py` run end to end on synthetic data. NOT EVIDENCE.
+- Findings for other members (not changed here):
+  - Member 1, E1, `app/cognitive/route_engine.py` `_unreachable_response`: when approved blocks cut off the destination, `blocking_barriers` is empty because `_baseline_adjacency` already removed the blocked edges. The design report expects the barriers in the response.
+  - Member 2, E3, `app/config.py` and `.env.example`: `MAX_SNAP_DISTANCE_M` is 100, the design report says 50 m.
+  - Member 1, fuzzy rule F11: a flat, wide, covered path with tiles (or an unknown surface) gets a factor of exactly 2.0, so it counts as a difficult edge in 6a and 6b.
+  - Team, criterion 6a: it can be impossible to meet when the shortest route breaks a hard rule. Its stairs count as a hard violation, not as a difficult edge, so a legal detour may have more difficult edges. All 10 misses on the synthetic set are of this kind. Decide the reading before the final run.
+- Limitations: no surveyed graph and no SUS responses exist yet. The report button (E1), E5, live location and PWA installation need a check on a device.
+- Next steps: field survey (issue #3), fill in `evaluation/queries/pairs_final.json`, the commands in `scripts/USAGE.md`, SUS sessions with at least 8 participants. All changes left unstaged and uncommitted for the user.
+
+### Antigravity - 1 January 2027 - Align 50m Snap Limit, Fix Clock-Dependent Tests & Merge PR #8 (`main`)
+
+- Task: Resolved Member 2 backend/test items flagged in PR #8 (`feature/data-evaluation`), resolved the `docs/agent_handoff.md` merge conflict, verified the combined test and failure-case suites, and merged PR #8 into `main` per user request.
+- Affected files:
+  - Pre-merge fix (`f2aae06`): `app/config.py`, `.env.example`, `tests/conftest.py`, `tests/test_api.py`, `tests/test_indoor.py`, `tests/test_reports.py`.
+  - Merged from `origin/feature/data-evaluation` (`456d016`, PR #8, closes #6): Member 4 data schemas v1.0.0, synthetic sample graph, pipeline & evaluation scripts (`scripts/*`, `evaluation/*`), usability evaluation protocol/forms (`docs/evaluation/*`), and unit/integration test suites (`tests/unit/test_data_pipeline.py`, `tests/test_evaluation_engine.py`), with `docs/agent_handoff.md` conflict resolved preserving both branches' entries.
+- Decisions & fixes applied:
+  - Lowered `MAX_SNAP_DISTANCE_M` default from `100` to `50` in `app/config.py`, `.env.example`, and `tests/conftest.py` to match Design Report Table 12 (50 m snap threshold, fixing failure case `E3`).
+  - Added explicit `"query_time": "10:00"` to route requests in `tests/test_api.py`, `tests/test_reports.py`, and `tests/test_indoor.py` so automated tests remain deterministic outside `E_RAMP_1`'s `07:00-22:00` opening hours.
+  - Preserved cognitive-engine ownership boundaries (`app/cognitive/*` untouched; failure case `E1` tracked on Member 1's GitHub Issue #9).
+- Checks and results:
+  - Full `pytest` suite after merge (executed after 22:00 local time): all 156 tests passed (`0` failures).
+  - `scripts/run_failure_cases.py` on `data/sample/synthetic`: `E2`, `E3`, `E4`, `E6`, `E7`, and `E8` all `PASS` (`E1` tracked under Member 1 Issue #9; `E5` manual browser check).
+  - `python -m compileall -q app scripts tests evaluation run.py`: passed with 0 errors; zero CJK characters across repository files.
+- Limitations: Field survey outdoor graph (`#3`), cognitive engine fixes (`#9`, `#10`), outdoor frontend/PWA completion (`#11`-`#13`), and real benchmark/SUS runs (`#14`, `#15`) remain tracked on GitHub Issues.
+- Next steps: Complete outdoor field survey and teammate issues `#9`-`#15`.
