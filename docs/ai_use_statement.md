@@ -64,7 +64,7 @@ Do not claim that scaffold placeholders are implemented or evaluated features.
   report; checks of the survey file.
 - **Not generated**: no campus measurements. Estimated values in the sample
   graph are labelled as estimates.
-- **Verification**: Member 1 checked the sample graph against the real site and compared the report text with the code and the sources.
+- **Verification**: Claude compared the Design report with the code and checked the references on 1 January 2027. Member 1's own check: **to be completed before submission**.
 - **Responsible member**: Muhammad Aniq bin Ahmad Iskander.
 
 ## Data pipeline and evaluation (Member 4)
