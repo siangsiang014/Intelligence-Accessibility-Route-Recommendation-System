@@ -39,9 +39,10 @@ Do not claim that scaffold placeholders are implemented or evaluated features.
   `fix/cognitive-issues-9-10` branch.
 - **Purpose**: fixing the bugs listed in Issue #9 and the first item of
   Issue #10 (using building frames for lift hours).
-- **How it was used**: Member 1 specified each fix, its limits and what had
-  to stay unchanged. The assistant wrote a failing test for each bug, then
-  the code change, and updated the related documentation.
+- **How it was used**: the bugs were listed by Member 2 in Issue #9. Claude
+  (chat) checked them against the code and drafted the prompt, which Member 1
+  ran in Claude Code. Claude Code wrote a failing test for each bug, then the
+  code change, and updated the related documentation.
 - **Material generated**: changes to `rule_engine.py`, `fuzzy_engine.py`,
   `route_engine.py`, `explanation.py`, `frames.py` and
   `knowledge_base.py`; tests in `test_rule_engine.py`,
@@ -50,7 +51,20 @@ Do not claim that scaffold placeholders are implemented or evaluated features.
 - **Verification**: full pytest suite (194 tests passing, 156 before the
   change) and `scripts/run_failure_cases.py` on the synthetic graph (E1 now
   passes; E5 is a manual browser check). Manual review by Member 1:
-  **to be completed and recorded here before submission**.
+  Muhammad Aniq bin Ahmad Iskander read the changes in rule_engine.py, fuzzy_engine.py, frames.py and route_engine.py, ran the test suite (194 passed) and checked a wheelchair route in the app on 2 January 2027.
+- **Responsible member**: Muhammad Aniq bin Ahmad Iskander.
+
+## Claude chat (Member 1)
+
+- **Tool**: Claude (Anthropic), chat app.
+- **Purpose**: planning, explanations, drafting and code review.
+- **Material generated**: `data/sample/sample_graph.json`, built from Member 1's
+  description of the site; the prompts used with Claude Code; drafts of proposal
+  Section 3.0 and Design report Section 1.0; the text for rule R8 in the Design
+  report; checks of the survey file.
+- **Not generated**: no campus measurements. Estimated values in the sample
+  graph are labelled as estimates.
+- **Verification**: **to be completed by Member 1 before submission**.
 - **Responsible member**: Muhammad Aniq bin Ahmad Iskander.
 
 ## Data pipeline and evaluation (Member 4)
