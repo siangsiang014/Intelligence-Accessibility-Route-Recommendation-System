@@ -51,7 +51,7 @@ Do not claim that scaffold placeholders are implemented or evaluated features.
 - **Verification**: full pytest suite (194 tests passing, 156 before the
   change) and `scripts/run_failure_cases.py` on the synthetic graph (E1 now
   passes; E5 is a manual browser check). Manual review by Member 1:
-  Muhammad Aniq bin Ahmad Iskander read the changes in rule_engine.py, fuzzy_engine.py, frames.py and route_engine.py, ran the test suite (194 passed) and checked a wheelchair route in the app on 2 January 2027.
+  Muhammad Aniq bin Ahmad Iskander read the changes in rule_engine.py, fuzzy_engine.py, frames.py and route_engine.py, ran the test suite (194 passed) and checked a wheelchair route in the app on 1 January 2027.
 - **Responsible member**: Muhammad Aniq bin Ahmad Iskander.
 
 ## Claude chat (Member 1)
@@ -64,7 +64,7 @@ Do not claim that scaffold placeholders are implemented or evaluated features.
   report; checks of the survey file.
 - **Not generated**: no campus measurements. Estimated values in the sample
   graph are labelled as estimates.
-- **Verification**: **to be completed by Member 1 before submission**.
+- **Verification**: Member 1 checked the sample graph against the real site and compared the report text with the code and the sources.
 - **Responsible member**: Muhammad Aniq bin Ahmad Iskander.
 
 ## Data pipeline and evaluation (Member 4)
