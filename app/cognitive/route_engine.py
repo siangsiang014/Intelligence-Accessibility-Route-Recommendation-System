@@ -2,6 +2,8 @@
 
 ``recommend_route`` wires the cognitive pipeline together:
 
+0. ``frames`` supplies building lift hours for lift edges without their
+   own, and ``knowledge_base`` indexes the nodes and edges.
 1. ``rule_engine.filter_edges`` applies the hard IF-THEN constraints for
    the profile and query time.
 2. ``fuzzy_engine.difficulty_factor`` scores every usable edge with the
@@ -30,8 +32,15 @@ from app.cognitive.explanation import (
     covered_ratio,
     is_step_free,
 )
+from app.cognitive.frames import (
+    build_frames,
+    fill_lift_hours,
+    is_lift_edge,
+    lift_warnings,
+)
 from app.cognitive.fuzzy_engine import difficulty_factor
-from app.cognitive.rule_engine import check_edge, filter_edges
+from app.cognitive.knowledge_base import build_knowledge_base
+from app.cognitive.rule_engine import REASON_DISPUTED, check_edge, filter_edges
 
 #: Engine identifier reported in the API response.
 ENGINE_NAME = "cognitive_astar"
@@ -40,11 +49,14 @@ ENGINE_NAME = "cognitive_astar"
 DIFFICULT_SEGMENT_THRESHOLD = 2.0
 
 #: Blocking reason code -> Design report Table 3.2 rule id (profile-independent).
+#: "DATA" is the data-trust rule, which has no R number in the report.
 _RULE_BY_REASON: dict[str, str] = {
     "edge_blocked": "R5",
     "facility_out_of_service": "R6",
     "outside_operating_hours": "R6",
     "width_too_narrow": "R7",
+    "slope_too_steep": "R8",
+    REASON_DISPUTED: "DATA",
 }
 
 
@@ -65,10 +77,6 @@ def _has_steps(edge: dict[str, Any]) -> bool:
     return stair_count is not None and int(stair_count) > 0
 
 
-def _is_lift_edge(edge: dict[str, Any]) -> bool:
-    return str(edge.get("edge_type", "walkway")).strip().lower() == "lift"
-
-
 def _baseline_adjacency(
     edges: list[dict[str, Any]],
 ) -> dict[str, list[tuple[dict[str, Any], float]]]:
@@ -81,6 +89,20 @@ def _baseline_adjacency(
             (edge, float(edge["distance_m"]))
         )
     return adjacency
+
+
+def _diagnostic_adjacency(
+    edges_by_node: dict[str, list[dict[str, Any]]],
+) -> dict[str, list[tuple[dict[str, Any], float]]]:
+    """Distance-only adjacency over ALL edges, closed ones included.
+
+    Only for naming the barriers of an unreachable destination; a path
+    found on it must never be returned as a route.
+    """
+    return {
+        node_id: [(edge, float(edge["distance_m"])) for edge in node_edges]
+        for node_id, node_edges in edges_by_node.items()
+    }
 
 
 def recommend_route(
@@ -103,8 +125,8 @@ def recommend_route(
         nodes: Node dicts (node_id, lat, lon, name, ...) from the repository.
         edges: Edge dicts (from_node, to_node, distance_m, accessibility
             attributes, ...) from the repository, including blocked edges.
-        buildings: Building frames (accepted for interface compatibility;
-            per-building facility constraints are not applied yet).
+        buildings: Building rows from the repository, or None. Their lift
+            hours apply to lift edges without ``open_hours`` (rule R6).
         start_node: Start node id.
         end_node: Destination node id.
         profile: "wheelchair" | "crutch" | "stroller" | "pedestrian".
@@ -122,7 +144,9 @@ def recommend_route(
         ``engine == "cognitive_astar"`` (without start/destination/
         response_time_ms, which the endpoint adds).
     """
-    nodes_by_id = {n["node_id"]: n for n in nodes}
+    frames = build_frames(buildings or [])
+    edges = fill_lift_hours(nodes, edges, frames)
+    nodes_by_id, edges_by_node = build_knowledge_base(nodes, edges)
     pending_reports = pending_reports or []
     pending_canonical_ids = {
         _canonical_edge_id(r["edge_id"]) for r in pending_reports if r.get("edge_id")
@@ -142,7 +166,7 @@ def recommend_route(
     for edge in usable_edges:
         cost = float(edge["distance_m"]) * edge_factors[edge["edge_id"]]
         cognitive_adj.setdefault(edge["from_node"], []).append((edge, cost))
-        if not _is_lift_edge(edge):
+        if not is_lift_edge(edge):
             no_lift_adj.setdefault(edge["from_node"], []).append((edge, cost))
 
     # Step 3: distance-only Dijkstra baseline.
@@ -165,10 +189,11 @@ def recommend_route(
             query_time=query_time,
             blocking_reasons=blocking_reasons,
             edges=edges,
+            edges_by_node=edges_by_node,
         )
 
     # Design 3.4 Step 5: lift backup routes and pending-lift priority.
-    lift_edges_used = [e for e in result.edges if _is_lift_edge(e)]
+    lift_edges_used = [e for e in result.edges if is_lift_edge(e)]
     extra_warnings: list[str] = []
     if lift_edges_used:
         backup = astar(nodes_by_id, no_lift_adj, start_node, end_node)
@@ -191,6 +216,7 @@ def recommend_route(
                     edge_factors=edge_factors,
                     stale_days=stale_days,
                     difficult_threshold=difficult_threshold,
+                    frames=frames,
                     pending_canonical_ids=pending_canonical_ids,
                 )
                 extra_warnings.append(
@@ -207,6 +233,7 @@ def recommend_route(
                     edge_factors=edge_factors,
                     stale_days=stale_days,
                     difficult_threshold=difficult_threshold,
+                    frames=frames,
                     pending_canonical_ids=pending_canonical_ids,
                     extra_warnings=extra_warnings,
                 )
@@ -223,6 +250,7 @@ def recommend_route(
                 edge_factors=edge_factors,
                 stale_days=stale_days,
                 difficult_threshold=difficult_threshold,
+                frames=frames,
                 pending_canonical_ids=pending_canonical_ids,
             )
             summary = _reachable_response(
@@ -235,6 +263,7 @@ def recommend_route(
                 edge_factors=edge_factors,
                 stale_days=stale_days,
                 difficult_threshold=difficult_threshold,
+                frames=frames,
                 pending_canonical_ids=pending_canonical_ids,
                 extra_warnings=extra_warnings,
             )
@@ -251,6 +280,7 @@ def recommend_route(
         edge_factors=edge_factors,
         stale_days=stale_days,
         difficult_threshold=difficult_threshold,
+        frames=frames,
         pending_canonical_ids=pending_canonical_ids,
         extra_warnings=extra_warnings,
     )
@@ -272,6 +302,7 @@ def _reachable_response(
     edge_factors: dict[str, float],
     stale_days: int,
     difficult_threshold: float,
+    frames: dict[str, dict[str, Any]],
     pending_canonical_ids: set[str] | None = None,
     extra_warnings: list[str] | None = None,
 ) -> dict[str, Any]:
@@ -311,11 +342,12 @@ def _reachable_response(
             stale_days=stale_days,
         )
     )
-    if any(_is_lift_edge(e) for e in edge_path):
+    if any(is_lift_edge(e) for e in edge_path):
         warnings.append(
             "This route depends on lift segment(s): "
-            f"{', '.join(e['edge_id'] for e in edge_path if _is_lift_edge(e))}."
+            f"{', '.join(e['edge_id'] for e in edge_path if is_lift_edge(e))}."
         )
+        warnings.extend(lift_warnings(edge_path, nodes_by_id, frames))
     if pending_canonical_ids:
         pending_edges = [
             e["edge_id"]
@@ -369,7 +401,7 @@ def _reachable_response(
         "step_free": step_free,
         "covered_ratio": ratio,
         "difficult_segments": difficult_segments,
-        "uses_lift": any(_is_lift_edge(e) for e in edge_path),
+        "uses_lift": any(is_lift_edge(e) for e in edge_path),
         "expanded_nodes": path.expanded_nodes,
         "node_ids": node_ids,
         "edge_ids": [e["edge_id"] for e in edge_path],
@@ -393,15 +425,21 @@ def _unreachable_response(
     query_time: str,
     blocking_reasons: set[str],
     edges: list[dict[str, Any]],
+    edges_by_node: dict[str, list[dict[str, Any]]],
 ) -> dict[str, Any]:
     """Assemble the no-feasible-route response dict (rules never relaxed)."""
-    # Barriers on the distance-only shortest path, for diagnosis.
-    baseline_adj = _baseline_adjacency(edges)
-    baseline = dijkstra(nodes_by_id, baseline_adj, start_node, end_node)
+    # Barriers on the distance-only shortest path, for diagnosis only. When
+    # closed edges cut off the destination there is no baseline path, so
+    # search again with the closed edges included to find those barriers.
+    diagnosis = dijkstra(
+        nodes_by_id, _baseline_adjacency(edges), start_node, end_node
+    ) or dijkstra(
+        nodes_by_id, _diagnostic_adjacency(edges_by_node), start_node, end_node
+    )
 
     blocking_barriers: list[dict[str, str]] = []
-    if baseline is not None:
-        for e in baseline.edges:
+    if diagnosis is not None:
+        for e in diagnosis.edges:
             allowed, reason = check_edge(e, profile, query_time)
             if not allowed and reason:
                 blocking_barriers.append(

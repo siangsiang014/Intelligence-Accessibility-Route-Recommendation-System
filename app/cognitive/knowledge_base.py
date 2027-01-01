@@ -1,10 +1,9 @@
-"""Campus graph knowledge base (Issue #4).
+"""Campus graph knowledge base (Issues #4 and #10).
 
-Currently a thin helper that normalises repository rows into the lookups
-the cognitive engine needs (nodes by id, adjacency by from_node). The
-pipeline reads its knowledge directly from these structures; a persistent
-cached/validated knowledge base (e.g. for admin-report refreshes) is a
-future extension and is intentionally unused for now.
+Turns repository rows into the lookups ``route_engine.recommend_route``
+works with: nodes by id, and every edge (closed ones included) by
+from_node. The engine rebuilds it per request from the rows it is given;
+caching the graph is the repository's job.
 """
 
 from __future__ import annotations

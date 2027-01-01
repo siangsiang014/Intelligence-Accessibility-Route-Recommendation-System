@@ -450,3 +450,28 @@ uncommitted. Tell the user to ask Codex to review the resulting working-tree dif
   - `python -m compileall -q app scripts tests evaluation run.py`: passed with 0 errors; zero CJK characters across repository files.
 - Limitations: Field survey outdoor graph (`#3`), cognitive engine fixes (`#9`, `#10`), outdoor frontend/PWA completion (`#11`-`#13`), and real benchmark/SUS runs (`#14`, `#15`) remain tracked on GitHub Issues.
 - Next steps: Complete outdoor field survey and teammate issues `#9`-`#15`.
+
+### Claude Code - 1 January 2027 - Cognitive Engine Fixes for Issue #9 and Part of Issue #10
+
+- Task: fix every item of Issue #9 and the first item of Issue #10 (user request, Member 1, owner of `app/cognitive/`), on `fix/cognitive-issues-9-10`. The user authorized creating, committing to and pushing this branch only; no push to `main`, merge or force-push.
+- Affected files: `app/cognitive/` (`rule_engine.py`, `fuzzy_engine.py`, `route_engine.py`, `explanation.py`, `frames.py`, `knowledge_base.py`), `tests/test_rule_engine.py`, `tests/test_fuzzy_engine.py`, `tests/test_routing.py`, `tests/test_knowledge_base.py`, `docs/rule_base.md`, `docs/fuzzy_design.md`, `docs/ai_use_statement.md`, `docs/contribution_log.md`. Nothing in `app/api`, `app/database`, `app/services`, `evaluation/` or `scripts/` was changed.
+- Issue #9 (implemented and covered by tests that failed before the fix):
+  - Disputed data is checked before unknown stairs and unknown slope, after R1-R8. Wheelchair is blocked; other profiles pass and keep every warning.
+  - Crutch edges with `stairs = "yes"` and no count use 12 steps instead of 0.
+  - Barriers report `R8` for `slope_too_steep` and `DATA` for `disputed_data` (user decision: the report has no R number for it).
+  - `blocking_barriers` is filled when blocked or out-of-service edges cut off the destination (E1). The extra search is for diagnosis only.
+  - `DEFAULT_STALE_DAYS` is 183, matching `DATA_STALE_DAYS`.
+  - Fuzzy control systems are cached by profile only.
+- Issue #10, first item (implemented and tested): a lift edge without `open_hours` uses `lift_open`/`lift_close` of its end nodes' building for R6. Edge hours win. Unknown hours, and `lift_available = "no"`, give a warning and never block.
+- Decision made during the work: a lift joining two buildings with different hours counts as having unknown hours, so both directions behave the same and no hours are guessed.
+- Checks and results:
+  - Full `pytest`: 156 passed before, 177 after Issue #9, 194 after Issue #10.
+  - `scripts/run_failure_cases.py` on `data/sample/synthetic` (output kept outside the repository): E1 was FAIL and is now PASS; E2, E3, E4, E6, E7 and E8 PASS; E5 remains a manual browser check.
+  - 704 route queries on the two sample graphs, compared before and after: no route, cost or barrier changed. The only difference is "183 days" instead of "180 days" in the stale-data warning.
+- Limitations: `lift_days` (for example `Mon-Fri`) is not checked, because a request has no day. The sample graphs do not contain the data that triggers most of these fixes, so surveyed data may give different routes. Manual review by Member 1 is still to be completed.
+- Open, not changed here:
+  - Fuzzy rule F11 (not UI finding F11), surface scores and `DIFFICULT_SEGMENT_THRESHOLD`: team decision.
+  - `evaluation/barrier_definition.json` and criterion 6a: Member 1 and Member 4 to agree.
+  - Fuzzy thresholds: wait for survey data (issue #3).
+  - Member 4, `evaluation/weighted_baseline.py`: it calls `filter_edges` directly and does not use building lift hours, so it can use a lift the engine treats as closed when only the building has hours.
+- Next steps: Member 1 reviews and opens the pull request (closes #9, part of #10).

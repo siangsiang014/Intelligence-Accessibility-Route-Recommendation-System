@@ -17,8 +17,9 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any
 
-#: Default number of days after which an edge counts as stale.
-DEFAULT_STALE_DAYS = 180
+#: Default number of days (about six months) after which an edge counts as
+#: stale; same value as the backend setting DATA_STALE_DAYS.
+DEFAULT_STALE_DAYS = 183
 
 
 def _has_steps(edge: dict[str, Any]) -> bool:

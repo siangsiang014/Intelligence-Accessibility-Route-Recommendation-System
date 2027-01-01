@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.cognitive.fuzzy_engine import (
+    DEFAULT_STEP_COUNT,
     FuzzyInferenceError,
     MAX_FACTOR,
     MIN_FACTOR,
@@ -188,7 +189,7 @@ def test_no_rule_fires_raises_error(monkeypatch):
     from app.cognitive.mobility_profiles import get_profile
 
     profile = get_profile("pedestrian")
-    fe._CONTROL_SYSTEMS[("pedestrian", "clear")] = ctrl.ControlSystem([])
+    fe._CONTROL_SYSTEMS["pedestrian"] = ctrl.ControlSystem([])
     with pytest.raises(FuzzyInferenceError):
         fe.difficulty_factor(
             {"slope_deg": 2.0, "width_m": 2.0, "surface": "smooth_paved"},
@@ -372,3 +373,35 @@ def test_all_profiles_have_control_systems():
     for profile in VALID_PROFILES:
         for weather in ("clear", "raining"):
             assert MIN_FACTOR <= difficulty_factor(edge, profile, weather) <= MAX_FACTOR
+
+
+# ---------------------------------------------------------------------------
+# Issue #9: missing stair counts and control-system caching
+# ---------------------------------------------------------------------------
+
+def test_stairs_with_missing_count_use_default_step_count():
+    known = _edge(stairs="yes", stair_count=int(DEFAULT_STEP_COUNT))
+    missing = _edge(stairs="yes", stair_count=None)
+    no_steps = _edge(stairs="no", stair_count=0)
+    factor = difficulty_factor(missing, "crutch")
+    assert factor == difficulty_factor(known, "crutch")
+    assert factor > difficulty_factor(no_steps, "crutch")
+
+
+@pytest.mark.parametrize("stairs", ["no", "unknown"])
+def test_missing_count_without_confirmed_stairs_stays_zero(stairs):
+    missing = _edge(stairs=stairs, stair_count=None)
+    zero = _edge(stairs=stairs, stair_count=0)
+    assert difficulty_factor(missing, "crutch") == difficulty_factor(zero, "crutch")
+
+
+def test_control_system_is_shared_between_weathers():
+    import app.cognitive.fuzzy_engine as fe
+
+    edge = _edge(covered="no")
+    clear = difficulty_factor(edge, "pedestrian", "clear")
+    raining = difficulty_factor(edge, "pedestrian", "raining")
+    assert list(fe._CONTROL_SYSTEMS) == ["pedestrian"]
+    # The factor table still separates the two weather states.
+    assert raining > clear
+    assert {key[1] for key in fe._FACTOR_TABLE} == {"clear", "raining"}

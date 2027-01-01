@@ -23,7 +23,8 @@ Crisp input extraction per edge:
 - surface: `surface_score` if present, else the surface-enum mapping
   (smooth_paved 1, tiles 3, rough_paved 6, gravel/grass/dirt 9);
   unknown → 3 (fair), never assumed good.
-- steps: `stair_count`.
+- steps: `stair_count`. When it is None, the cautious default of 12 steps
+  (`DEFAULT_STEP_COUNT`, fully "many") if `stairs` is `"yes"`, otherwise 0.
 
 ## Membership function parameters (Design report Table 3.3)
 
@@ -81,9 +82,11 @@ For profiles without the steps input (all but crutch/elderly), the
 - **centroid** defuzzification.
 - Output clamped to **[1.0, 3.0]**.
 
-Each (profile, weather) control system is built once and cached
-(`fuzzy_engine._CONTROL_SYSTEMS`); per-edge factors are memoised in a
-factor table keyed by the crisp input tuple (Design report Section 3.4).
+Each profile's control system is built once and cached
+(`fuzzy_engine._CONTROL_SYSTEMS`). Weather only changes the exposure input
+value, not how the system is built, so both weather states share it.
+Per-edge factors are memoised in a factor table keyed by profile, weather
+and the crisp input tuple (Design report Section 3.4).
 
 ## Rain exposure
 
