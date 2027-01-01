@@ -228,7 +228,7 @@ def app(tmp_path: Path):
             "DATABASE_PATH": str(db_file),
             "ADMIN_USERNAME": "admin",
             "ADMIN_PASSWORD": "secret-password",
-            "MAX_SNAP_DISTANCE_M": 100.0,
+            "MAX_SNAP_DISTANCE_M": 50.0,
             "DATA_STALE_DAYS": 183,
         }
     )

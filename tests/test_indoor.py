@@ -508,7 +508,12 @@ def test_multi_floor_multi_entrance_support_including_n28_aras3(app, client):
     # Route from outdoor J_RAMP enters N28 directly on Aras 3 without needing Aras 1!
     route = client.post(
         "/api/route",
-        json={"start": "J_RAMP", "destination": "N28_L3_ROOM", "profile": "wheelchair"},
+        json={
+            "start": "J_RAMP",
+            "destination": "N28_L3_ROOM",
+            "profile": "wheelchair",
+            "query_time": "10:00",
+        },
     ).get_json()
     assert route["reachable"] is True
     assert [(s["mode"], s["building_id"], s["level"]) for s in route["indoor"]["segments"]] == [

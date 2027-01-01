@@ -502,7 +502,13 @@ def test_difficult_threshold_forwarded_and_error_content_negotiation(app, client
     app.config["DIFFICULT_SEGMENT_THRESHOLD"] = 1.0
     res = client.post(
         "/api/route",
-        json={"start": "N28A", "destination": "N28", "profile": "wheelchair", "rain": False},
+        json={
+            "start": "N28A",
+            "destination": "N28",
+            "profile": "wheelchair",
+            "rain": False,
+            "query_time": "10:00",
+        },
     ).get_json()
     assert res["reachable"] is True
     assert res["difficult_segments"] == len(res["edge_ids"])

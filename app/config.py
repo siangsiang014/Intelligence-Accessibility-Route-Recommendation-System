@@ -40,7 +40,7 @@ class Config:
     ADMIN_USERNAME: str = os.environ.get("ADMIN_USERNAME", "admin")
     ADMIN_PASSWORD: str = os.environ.get("ADMIN_PASSWORD", "admin123")
     AUTO_SEED_SAMPLE_GRAPH: bool = _env_bool("AUTO_SEED_SAMPLE_GRAPH", default=True)
-    MAX_SNAP_DISTANCE_M: float = float(os.environ.get("MAX_SNAP_DISTANCE_M", "100"))
+    MAX_SNAP_DISTANCE_M: float = float(os.environ.get("MAX_SNAP_DISTANCE_M", "50"))
     DATA_STALE_DAYS: int = int(os.environ.get("DATA_STALE_DAYS", "183"))
     DIFFICULT_SEGMENT_THRESHOLD: float = float(
         os.environ.get("DIFFICULT_SEGMENT_THRESHOLD", "2.0")

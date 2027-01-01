@@ -359,14 +359,24 @@ def test_profile_specific_barrier_report_keeps_pedestrian_open_and_restores_base
     # Wheelchair is now blocked on E_RAMP_1 (R2) and E_STAIRS (R1)
     wc = client.post(
         "/api/route",
-        json={"start": "N28A", "destination": "J_RAMP", "profile": "wheelchair"},
+        json={
+            "start": "N28A",
+            "destination": "J_RAMP",
+            "profile": "wheelchair",
+            "query_time": "10:00",
+        },
     ).get_json()
     assert wc["reachable"] is False
 
     # Regular pedestrian remains able to walk E_RAMP_1
     ped = client.post(
         "/api/route",
-        json={"start": "N28A", "destination": "J_RAMP", "profile": "pedestrian"},
+        json={
+            "start": "N28A",
+            "destination": "J_RAMP",
+            "profile": "pedestrian",
+            "query_time": "10:00",
+        },
     ).get_json()
     assert ped["reachable"] is True
     assert ped["edge_ids"] == ["E_RAMP_1"]
@@ -379,7 +389,12 @@ def test_profile_specific_barrier_report_keeps_pedestrian_open_and_restores_base
     assert resolve.status_code == 200
     wc_after = client.post(
         "/api/route",
-        json={"start": "N28A", "destination": "J_RAMP", "profile": "wheelchair"},
+        json={
+            "start": "N28A",
+            "destination": "J_RAMP",
+            "profile": "wheelchair",
+            "query_time": "10:00",
+        },
     ).get_json()
     assert wc_after["reachable"] is True
 
